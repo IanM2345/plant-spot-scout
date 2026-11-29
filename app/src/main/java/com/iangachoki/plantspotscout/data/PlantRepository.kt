@@ -55,8 +55,18 @@ object PlantRepository {
         _demoMode.value = enabled
     }
 
+    // Last average pressure (hPa) saved for each spot ID. In memory only, like the rest.
+    private val lastPressure = mutableMapOf<Long, Float>()
+
+    fun lastPressure(spotId: Long): Float? = lastPressure[spotId]
+
+    fun setLastPressure(spotId: Long, hpa: Float) {
+        lastPressure[spotId] = hpa
+    }
+
     /** Removes every spot and plant. */
     fun clearAll() {
+        lastPressure.clear()
         _plants.value = emptyList()
         _spots.value = emptyList()
     }
@@ -88,6 +98,7 @@ object PlantRepository {
 
     /** Removes the spot. Plants that were in it are left without a spot. */
     fun deleteSpot(id: Long) {
+        lastPressure.remove(id) // IDs can be reused, so the new spot must not inherit it
         _spots.update { spots -> spots.filterNot { it.id == id } }
         _plants.update { plants ->
             plants.map { if (it.currentSpotId == id) it.copy(currentSpotId = null) else it }

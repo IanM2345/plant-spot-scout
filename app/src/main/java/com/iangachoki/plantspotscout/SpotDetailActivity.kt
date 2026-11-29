@@ -69,7 +69,7 @@ class SpotDetailActivity : ComponentActivity() {
                     onBack = ::finish,
                     onDeleted = ::finish,
                     onMeasure = { spot ->
-                        measureLauncher.launch(MeasureSessionActivity.newIntent(this, spot.name))
+                        measureLauncher.launch(MeasureSessionActivity.newIntent(this, spot.name, spot.id))
                     },
                     onTakePhoto = { takePhoto() }
                 )
