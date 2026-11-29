@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +37,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,7 +49,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import com.iangachoki.plantspotscout.BuildConfig
 import com.iangachoki.plantspotscout.R
+import com.iangachoki.plantspotscout.data.identifyPlant
+import com.iangachoki.plantspotscout.model.Identification
 import com.iangachoki.plantspotscout.model.LightBand
 import com.iangachoki.plantspotscout.model.LightFit
 import com.iangachoki.plantspotscout.model.Plant
@@ -55,7 +63,10 @@ import com.iangachoki.plantspotscout.ui.SpotsViewModel
 import com.iangachoki.plantspotscout.ui.components.EmptyState
 import com.iangachoki.plantspotscout.ui.components.FitBadge
 import com.iangachoki.plantspotscout.ui.components.LargeTitleTopBar
+import com.iangachoki.plantspotscout.ui.components.TopBarIconButton
 import com.iangachoki.plantspotscout.ui.theme.PlantSpotScoutTheme
+import kotlinx.coroutines.launch
+import java.io.File
 
 @Composable
 fun MyPlantsScreen(viewModel: SpotsViewModel, modifier: Modifier = Modifier) {
@@ -64,6 +75,36 @@ fun MyPlantsScreen(viewModel: SpotsViewModel, modifier: Modifier = Modifier) {
 
     var rankingFor by rememberSaveable { mutableStateOf<Long?>(null) }
     val context = LocalContext.current
+    var identifying by remember { mutableStateOf(false) }
+    var outcome by remember { mutableStateOf<Identification?>(null) }
+    var picking by remember { mutableStateOf(false) }
+    var identifiedType by remember { mutableStateOf<PlantType?>(null) }
+    val scope = rememberCoroutineScope()
+    // Full-size photo in a cache file (unlike Spot detail's thumbnail); identifyPlant deletes it.
+    var photoFile by remember { mutableStateOf<File?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
+        val file = photoFile
+        if (taken && file != null) scope.launch {
+            identifying = true
+            outcome = identifyPlant(file)
+            identifying = false
+        } else file?.delete()
+    }
+
+    val takePhoto: () -> Unit = {
+        if (BuildConfig.PLANTNET_API_KEY.isBlank()) {
+            Toast.makeText(context, R.string.identify_not_set_up, Toast.LENGTH_SHORT).show()
+        } else {
+            val file = File.createTempFile("plant", ".jpg", File(context.cacheDir, "identify").apply { mkdirs() })
+            photoFile = file
+            try {
+                camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file))
+            } catch (e: ActivityNotFoundException) {
+                file.delete()
+                Toast.makeText(context, R.string.no_camera_app, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     PlantList(
         plants = plants,
@@ -86,8 +127,37 @@ fun MyPlantsScreen(viewModel: SpotsViewModel, modifier: Modifier = Modifier) {
             }
             context.startActivity(Intent.createChooser(send, context.getString(R.string.share_plant)))
         },
+        onIdentify = takePhoto,
         modifier = modifier
     )
+
+    if (identifying) IdentifyingDialog()
+    when (val result = outcome) {
+        is Identification.Found -> IdentifyResultsDialog(
+            matches = result.matches,
+            types = viewModel.plantTypes,
+            onPickType = { identifiedType = it; outcome = null },
+            onClose = { outcome = null }
+        )
+        is Identification.Failed -> IdentifyFailedDialog(
+            error = result.error,
+            onTryAgain = { outcome = null; takePhoto() },
+            onPickFromList = { outcome = null; picking = true },
+            onClose = { outcome = null }
+        )
+        null -> {}
+    }
+    if (picking) {
+        PlantTypePickerDialog(
+            types = viewModel.plantTypes,
+            onPick = { identifiedType = it; picking = false },
+            onClose = { picking = false }
+        )
+    }
+    identifiedType?.let { type ->
+        val stand = Plant(0, type.name, type)
+        SpotRankingDialog(stand, viewModel.rankSpotsFor(stand), onDismiss = { identifiedType = null })
+    }
 
     val plant = plants.firstOrNull { it.id == rankingFor }
     if (plant != null) {
@@ -106,12 +176,16 @@ private fun PlantList(
     onWhereShouldThisGo: (Plant) -> Unit,
     onOpenCarePage: (Plant) -> Unit,
     onShare: (Plant) -> Unit,
+    onIdentify: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         LargeTitleTopBar(
             title = stringResource(R.string.tab_my_plants),
-            subtitle = stringResource(R.string.my_plants_subtitle)
+            subtitle = stringResource(R.string.my_plants_subtitle),
+            actions = {
+                TopBarIconButton(R.drawable.ic_camera, stringResource(R.string.identify_plant), onClick = onIdentify)
+            }
         )
         if (plants.isEmpty()) {
             EmptyState(R.drawable.ic_plant, stringResource(R.string.no_plants))
@@ -258,7 +332,8 @@ private fun PlantListPreview() {
             spots = listOf(spot),
             onWhereShouldThisGo = {},
             onOpenCarePage = {},
-            onShare = {}
+            onShare = {},
+            onIdentify = {}
         )
     }
 }
