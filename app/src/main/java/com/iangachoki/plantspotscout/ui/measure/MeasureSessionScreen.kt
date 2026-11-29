@@ -55,7 +55,10 @@ import androidx.compose.ui.unit.dp
 import com.iangachoki.plantspotscout.R
 import com.iangachoki.plantspotscout.model.LightBand
 import com.iangachoki.plantspotscout.model.averageLux
+import com.iangachoki.plantspotscout.model.cloudLikely
+import com.iangachoki.plantspotscout.model.humidityAdvice
 import com.iangachoki.plantspotscout.model.showNoSensorScreen
+import com.iangachoki.plantspotscout.model.temperatureAdvice
 import com.iangachoki.plantspotscout.model.tooMuchMovement
 import com.iangachoki.plantspotscout.ui.components.BackTopBar
 import com.iangachoki.plantspotscout.ui.theme.OnWarningContainer
@@ -86,6 +89,8 @@ fun MeasureSessionScreen(
     onTurnOnDemo: () -> Unit,
     onCancel: () -> Unit,
     onUseReading: (lux: Float) -> Unit,
+    previousHpa: Float?,
+    onPressureSaved: (hpa: Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var phase by rememberSaveable { mutableStateOf(Phase.READY) }
@@ -200,7 +205,10 @@ fun MeasureSessionScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
-                Button(onClick = { average?.let(onUseReading) }, enabled = phase == Phase.DONE && average != null) {
+                Button(
+                    onClick = { envAverages[2]?.let(onPressureSaved); average?.let(onUseReading) },
+                    enabled = phase == Phase.DONE && average != null
+                ) {
                     Text(stringResource(R.string.use_reading))
                 }
             }
@@ -302,6 +310,30 @@ fun MeasureSessionScreen(
                 )
                 tiles.forEachIndexed { i, (label, format) ->
                     EnvTile(label, format, envSensors[i] != null, env[i], Modifier.weight(1f))
+                }
+            }
+
+            if (phase == Phase.DONE) {
+                listOfNotNull(temperatureAdvice(envAverages[1]), humidityAdvice(envAverages[0])).forEach {
+                    Text(
+                        stringResource(it),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (cloudLikely(previousHpa, envAverages[2])) {
+                    Surface(
+                        color = WarningContainer,
+                        contentColor = OnWarningContainer,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            stringResource(R.string.cloud_likely),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(Spacing.cardPadding)
+                        )
+                    }
                 }
             }
 

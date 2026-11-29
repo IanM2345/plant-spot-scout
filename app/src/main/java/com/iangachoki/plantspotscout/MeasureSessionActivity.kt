@@ -19,11 +19,14 @@ class MeasureSessionActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val spotName = intent.getStringExtra(EXTRA_SPOT_NAME).orEmpty()
+        val spotId = intent.getLongExtra(EXTRA_SPOT_ID, -1L)
         enableEdgeToEdge()
         setContent {
             PlantSpotScoutTheme {
                 MeasureSessionScreen(
                     spotName = spotName,
+                    previousHpa = PlantRepository.lastPressure(spotId),
+                    onPressureSaved = { PlantRepository.setLastPressure(spotId, it) },
                     startWithRandom = PlantRepository.demoMode.value,
                     demoModeOn = PlantRepository.demoMode.value,
                     onTurnOnDemo = { PlantRepository.setDemoMode(true) },
@@ -39,11 +42,14 @@ class MeasureSessionActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_SPOT_NAME = "com.iangachoki.plantspotscout.extra.SPOT_NAME"
+        private const val EXTRA_SPOT_ID = "com.iangachoki.plantspotscout.extra.SPOT_ID"
 
         /** Average lux of the session, sent back in the result intent. */
         const val EXTRA_LUX = "com.iangachoki.plantspotscout.extra.LUX"
 
-        fun newIntent(context: Context, spotName: String): Intent =
-            Intent(context, MeasureSessionActivity::class.java).putExtra(EXTRA_SPOT_NAME, spotName)
+        fun newIntent(context: Context, spotName: String, spotId: Long): Intent =
+            Intent(context, MeasureSessionActivity::class.java)
+                .putExtra(EXTRA_SPOT_NAME, spotName)
+                .putExtra(EXTRA_SPOT_ID, spotId)
     }
 }
