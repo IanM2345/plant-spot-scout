@@ -62,14 +62,18 @@ import com.iangachoki.plantspotscout.ui.theme.OnWarningContainer
 import com.iangachoki.plantspotscout.ui.theme.Spacing
 import com.iangachoki.plantspotscout.ui.theme.WarningContainer
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlin.random.Random
 
 /** How long one session runs. */
-private const val SESSION_SECONDS = 10
+private const val SESSION_SECONDS = 60
 
-/** Readings taken per second while the session runs. */
-private const val READINGS_PER_SECOND = 2
+/**
+ * Samples taken per second (one every 200 ms). The light sensor only reports when the value
+ * changes, so in a steady room it is silent: the listener keeps the latest value and this timer samples it.
+ */
+private const val READINGS_PER_SECOND = 5
 
 private enum class Phase { READY, MEASURING, DONE }
 
@@ -103,10 +107,17 @@ fun MeasureSessionScreen(
     var moving by remember { mutableStateOf(false) }
     var lastMoveMs by remember { mutableLongStateOf(0L) }
     var lastMagnitude by remember { mutableStateOf<Float?>(null) }
-    SensorEffect(sensor, phase == Phase.MEASURING) {
-        // Without an accelerometer lastMoveMs stays 0, so every sample is kept.
-        if (SystemClock.elapsedRealtime() - lastMoveMs < MOVE_HOLD_MS) skipped++ else readings += it[0]
+    var latestLux by remember { mutableStateOf<Float?>(null) }
+    SensorEffect(sensor, phase == Phase.MEASURING) { latestLux = it[0] }
+    // Humidity, temperature, pressure work like light: listeners keep the latest value, the tick samples it.
+    val envSensors = remember {
+        listOf(Sensor.TYPE_RELATIVE_HUMIDITY, Sensor.TYPE_AMBIENT_TEMPERATURE, Sensor.TYPE_PRESSURE)
+            .map { sensorManager.getDefaultSensor(it) }
     }
+    val envLatest = remember { mutableStateListOf<Float?>(null, null, null) }
+    val envSamples = remember { List(3) { mutableListOf<Float>() } }
+    var envAverages by rememberSaveable { mutableStateOf(arrayListOf<Float?>(null, null, null)) }
+    envSensors.forEachIndexed { i, s -> SensorEffect(s, phase == Phase.MEASURING) { envLatest[i] = it[0] } }
     SensorEffect(accelerometer, phase == Phase.MEASURING && sensor != null) {
         val magnitude = sqrt(it[0] * it[0] + it[1] * it[1] + it[2] * it[2])
         val now = SystemClock.elapsedRealtime()
@@ -115,7 +126,7 @@ fun MeasureSessionScreen(
         moving = now - lastMoveMs < MOVE_HOLD_MS
     }
 
-    // Runs the countdown; without a light sensor it also collects one fake reading every half second.
+    // Runs the countdown and takes a sample on every tick (a fake one without a light sensor).
     LaunchedEffect(phase) {
         if (phase != Phase.MEASURING) return@LaunchedEffect
         readings.clear()
@@ -125,6 +136,8 @@ fun MeasureSessionScreen(
         lastMagnitude = null
         average = null
         tooMuchMovement = false
+        envSamples.forEach { it.clear() }
+        envAverages = arrayListOf(null, null, null)
         val randomBase = Random.nextFloat() * 15_000f
         for (second in SESSION_SECONDS downTo 1) {
             secondsLeft = second
@@ -133,9 +146,18 @@ fun MeasureSessionScreen(
                 if (sensor == null) {
                     val base = if (currentUseRandom) randomBase else currentSliderLux
                     readings += simulatedReading(base)
+                } else latestLux?.let {
+                    // Without an accelerometer lastMoveMs stays 0, so every sample is kept.
+                    if (SystemClock.elapsedRealtime() - lastMoveMs < MOVE_HOLD_MS) skipped++ else readings += it
+                }
+                if (SystemClock.elapsedRealtime() - lastMoveMs >= MOVE_HOLD_MS) {
+                    envLatest.forEachIndexed { i, v -> v?.let { envSamples[i] += it } }
                 }
             }
         }
+        latestLux = null // so the next session waits for a fresh value
+        envLatest.indices.forEach { envLatest[it] = null }
+        envAverages = ArrayList(envSamples.map { averageLux(it) })
         secondsLeft = 0
         tooMuchMovement = tooMuchMovement(readings.size, skipped)
         average = if (tooMuchMovement) null else averageLux(readings)
@@ -222,6 +244,14 @@ fun MeasureSessionScreen(
             val shown = if (phase == Phase.DONE) average else latest
             LightGauge(lux = shown)
 
+            if (sensor != null && phase == Phase.MEASURING && latestLux == null && secondsLeft <= SESSION_SECONDS - 2) {
+                Text(
+                    stringResource(R.string.waiting_for_light),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
             if (phase == Phase.READY) {
                 Text(stringResource(R.string.ready_to_measure), style = MaterialTheme.typography.headlineMedium)
                 Text(
@@ -263,6 +293,18 @@ fun MeasureSessionScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.cardGap)) {
+                val env = if (phase == Phase.DONE) envAverages else envLatest
+                val tiles = listOf(
+                    R.string.humidity to R.string.humidity_value,
+                    R.string.temperature to R.string.temperature_value,
+                    R.string.air_pressure to R.string.pressure_value
+                )
+                tiles.forEachIndexed { i, (label, format) ->
+                    EnvTile(label, format, envSensors[i] != null, env[i], Modifier.weight(1f))
+                }
+            }
+
             if (sensor == null) {
                 Text(
                     stringResource(R.string.no_light_sensor),
@@ -284,6 +326,32 @@ fun MeasureSessionScreen(
                 OutlinedButton(onClick = { phase = Phase.MEASURING }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(if (phase == Phase.DONE) R.string.measure_again else R.string.start_measuring))
                 }
+            }
+        }
+    }
+}
+
+/** One environment tile: [value] shown with [format], "–" until a value arrives, a note when [hasSensor] is false. */
+@Composable
+private fun EnvTile(label: Int, format: Int, hasSensor: Boolean, value: Float?, modifier: Modifier = Modifier) {
+    Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(12.dp), modifier = modifier) {
+        Column(modifier = Modifier.padding(Spacing.cardPadding)) {
+            Text(
+                stringResource(label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (hasSensor) {
+                Text(
+                    value?.let { stringResource(format, it.roundToInt()) } ?: stringResource(R.string.no_value),
+                    style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum")
+                )
+            } else {
+                Text(
+                    stringResource(R.string.no_env_sensor),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
