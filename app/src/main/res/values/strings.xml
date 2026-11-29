@@ -54,6 +54,8 @@
     <string name="turn_on_demo">Turn on demo mode</string>
     <string name="hold_still">Hold still: movement samples are being skipped</string>
     <string name="start_measuring">Start measuring</string>
+    <string name="ready_to_measure">Ready to measure</string>
+    <string name="tap_start_measuring">Tap Start measuring</string>
     <string name="measure_again">Measure again</string>
     <string name="too_much_movement">Too much movement. Hold the phone still and try again</string>
     <string name="use_reading">Save reading</string>
