@@ -222,7 +222,14 @@ fun MeasureSessionScreen(
             val shown = if (phase == Phase.DONE) average else latest
             LightGauge(lux = shown)
 
-            shown?.let {
+            if (phase == Phase.READY) {
+                Text(stringResource(R.string.ready_to_measure), style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    stringResource(R.string.tap_start_measuring),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else shown?.let {
                 Text(LightBand.fromLux(it).label, style = MaterialTheme.typography.headlineMedium)
                 Text(
                     stringResource(R.string.about_lux, it.toInt()),
