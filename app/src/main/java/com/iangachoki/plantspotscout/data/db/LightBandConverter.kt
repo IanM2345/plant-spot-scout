@@ -6,8 +6,8 @@ import com.iangachoki.plantspotscout.model.LightBand
 /** Stores a [LightBand] by name, so reordering the enum does not change saved data. */
 class LightBandConverter {
     @TypeConverter
-    fun toName(band: LightBand): String = band.name
+    fun toName(band: LightBand?): String? = band?.name
 
     @TypeConverter
-    fun fromName(name: String): LightBand = LightBand.valueOf(name)
+    fun fromName(name: String?): LightBand? = name?.let(LightBand::valueOf)
 }

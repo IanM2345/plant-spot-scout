@@ -19,6 +19,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.iangachoki.plantspotscout.data.db.AppDatabase
 import com.iangachoki.plantspotscout.ui.SpotsViewModel
 import com.iangachoki.plantspotscout.ui.components.AppBottomBar
 import com.iangachoki.plantspotscout.ui.components.AppTab
@@ -31,6 +32,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        AppDatabase.getInstance(this) // Seeds the plant types on first launch.
         setContent {
             PlantSpotScoutTheme {
                 PlantSpotScoutApp()
