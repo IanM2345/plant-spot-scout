@@ -24,4 +24,7 @@ interface PlantDao {
 
     @Delete
     suspend fun delete(plant: PlantEntity)
+
+    @Query("DELETE FROM plant")
+    suspend fun deleteAll()
 }

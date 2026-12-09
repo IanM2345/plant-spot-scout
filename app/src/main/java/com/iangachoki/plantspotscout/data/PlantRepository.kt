@@ -1,52 +1,49 @@
 package com.iangachoki.plantspotscout.data
 
-import com.iangachoki.plantspotscout.data.db.seedPlantTypes
+import android.content.Context
+import com.iangachoki.plantspotscout.data.db.AppDatabase
+import com.iangachoki.plantspotscout.data.db.PlantDao
+import com.iangachoki.plantspotscout.data.db.PlantTypeDao
+import com.iangachoki.plantspotscout.data.db.SpotDao
+import com.iangachoki.plantspotscout.data.db.toEntity
 import com.iangachoki.plantspotscout.data.db.toModel
 import com.iangachoki.plantspotscout.model.LightBand
 import com.iangachoki.plantspotscout.model.Plant
+import com.iangachoki.plantspotscout.model.PlantType
 import com.iangachoki.plantspotscout.model.Spot
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /**
- * Keeps spots and plants in memory. Data resets when the app process dies.
+ * Spots, plants and plant types come from Room. Demo mode and pressure are still in memory.
+ * Use [getInstance]: the in-memory values must be shared between activities.
  */
-object PlantRepository {
+class PlantRepository private constructor(
+    private val spotDao: SpotDao,
+    private val plantDao: PlantDao,
+    plantTypeDao: PlantTypeDao
+) {
 
-    val rooms = listOf("Living room", "Bedroom", "Kitchen", "Bathroom", "Balcony", "Office")
+    // Room flows emit again after every write, so nothing here is updated by hand.
+    val spots: Flow<List<Spot>> = spotDao.getAll().map { rows -> rows.map { it.toModel() } }
 
-    val plantTypes = seedPlantTypes.map { it.toModel() }
+    val plantTypes: Flow<List<PlantType>> = plantTypeDao.getAll().map { rows -> rows.map { it.toModel() } }
 
-    // Same order as seedPlantTypes.
-    private val snakePlant = plantTypes[0]
-    private val pothos = plantTypes[1]
-    private val monstera = plantTypes[2]
-    private val aloe = plantTypes[3]
-    private val peaceLily = plantTypes[4]
+    // A plant row only holds its type's id, so the two tables are joined here.
+    val plants: Flow<List<Plant>> = combine(plantDao.getAll(), plantTypes) { rows, types ->
+        val byId = types.associateBy { it.id }
+        rows.mapNotNull { row -> byId[row.plantTypeId]?.let { row.toModel(it) } }
+    }
 
-    private val _spots = MutableStateFlow(
-        listOf(
-            Spot(1, "Window sill", "Kitchen", LightBand.DIRECT),
-            Spot(2, "Bookshelf corner", "Living room", LightBand.MEDIUM),
-            Spot(3, "Next to the bed", "Bedroom", LightBand.LOW),
-            Spot(4, "Desk by the window", "Office", LightBand.BRIGHT_INDIRECT),
-            Spot(5, "Shower shelf", "Bathroom", LightBand.LOW)
-        )
-    )
-    val spots: StateFlow<List<Spot>> = _spots.asStateFlow()
-
-    private val _plants = MutableStateFlow(
-        listOf(
-            Plant(1, "Sammy", snakePlant, currentSpotId = 3),
-            Plant(2, "Trailblazer", pothos, currentSpotId = 2),
-            Plant(3, "Big Mo", monstera, currentSpotId = 4),
-            Plant(4, "Spike", aloe, currentSpotId = 1),
-            Plant(5, "Lily", peaceLily, currentSpotId = null)
-        )
-    )
-    val plants: StateFlow<List<Plant>> = _plants.asStateFlow()
+    /** Emits null when there is no spot with this id. */
+    fun spot(id: Long): Flow<Spot?> = spotDao.getById(id).map { it?.toModel() }
 
     private val _demoMode = MutableStateFlow(false)
 
@@ -57,7 +54,7 @@ object PlantRepository {
         _demoMode.value = enabled
     }
 
-    // Last average pressure (hPa) saved for each spot ID. In memory only, like the rest.
+    // Last average pressure (hPa) saved for each spot ID. Still in memory only.
     private val lastPressure = mutableMapOf<Long, Float>()
 
     fun lastPressure(spotId: Long): Float? = lastPressure[spotId]
@@ -66,44 +63,55 @@ object PlantRepository {
         lastPressure[spotId] = hpa
     }
 
-    /** Removes every spot and plant. */
-    fun clearAll() {
+    // NonCancellable: a write must still finish if its screen closes right away, as after Delete.
+    private suspend fun <T> write(block: suspend () -> T): T =
+        withContext(Dispatchers.IO + NonCancellable) { block() }
+
+    /** Removes every spot and plant. Plant types stay. */
+    suspend fun clearAll() {
         lastPressure.clear()
-        _plants.value = emptyList()
-        _spots.value = emptyList()
-    }
-
-    fun addSpot(name: String, room: String, lightBand: LightBand = LightBand.MEDIUM): Spot {
-        val nextId = (_spots.value.maxOfOrNull { it.id } ?: 0L) + 1
-        val spot = Spot(nextId, name.trim(), room, lightBand)
-        _spots.update { it + spot }
-        return spot
-    }
-
-    fun updateSpot(id: Long, name: String, room: String) {
-        _spots.update { spots ->
-            spots.map { if (it.id == id) it.copy(name = name.trim(), room = room) else it }
+        write {
+            plantDao.deleteAll()
+            spotDao.deleteAll()
         }
     }
 
-    fun updateLightBand(id: Long, lightBand: LightBand) {
-        _spots.update { spots ->
-            spots.map { if (it.id == id) it.copy(lightBand = lightBand) else it }
-        }
+    suspend fun addSpot(name: String, room: String, lightBand: LightBand = LightBand.MEDIUM): Long =
+        write { spotDao.insert(Spot(0, name.trim(), room, lightBand).toEntity()) }
+
+    // Single-column updates, so two quick writes to one spot cannot overwrite each other.
+    suspend fun updateSpot(id: Long, name: String, room: String) =
+        write { spotDao.updateDetails(id, name.trim(), room) }
+
+    suspend fun updateLightBand(id: Long, lightBand: LightBand) =
+        write { spotDao.updateLightBand(id, lightBand) }
+
+    suspend fun updatePhoto(id: Long, photoUri: String) =
+        write { spotDao.updatePhoto(id, photoUri) }
+
+    /** Removes the spot. The database leaves its plants without a spot. */
+    suspend fun deleteSpot(id: Long) {
+        lastPressure.remove(id)
+        write { spotDao.deleteById(id) }
     }
 
-    fun updatePhoto(id: Long, photoUri: String) {
-        _spots.update { spots ->
-            spots.map { if (it.id == id) it.copy(photoUri = photoUri) else it }
-        }
-    }
+    suspend fun addPlant(nickname: String, type: PlantType, spotId: Long?): Long =
+        write { plantDao.insert(Plant(0, nickname.trim(), type, spotId).toEntity()) }
 
-    /** Removes the spot. Plants that were in it are left without a spot. */
-    fun deleteSpot(id: Long) {
-        lastPressure.remove(id) // IDs can be reused, so the new spot must not inherit it
-        _spots.update { spots -> spots.filterNot { it.id == id } }
-        _plants.update { plants ->
-            plants.map { if (it.currentSpotId == id) it.copy(currentSpotId = null) else it }
+    suspend fun updatePlant(plant: Plant) = write { plantDao.update(plant.toEntity()) }
+
+    suspend fun deletePlant(plant: Plant) = write { plantDao.delete(plant.toEntity()) }
+
+    companion object {
+        val rooms = listOf("Living room", "Bedroom", "Kitchen", "Bathroom", "Balcony", "Office")
+
+        @Volatile
+        private var instance: PlantRepository? = null
+
+        fun getInstance(context: Context): PlantRepository = instance ?: synchronized(this) {
+            instance ?: AppDatabase.getInstance(context).let { db ->
+                PlantRepository(db.spotDao(), db.plantDao(), db.plantTypeDao()).also { instance = it }
+            }
         }
     }
 }

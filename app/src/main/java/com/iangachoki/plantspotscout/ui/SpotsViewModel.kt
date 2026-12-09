@@ -1,60 +1,83 @@
 package com.iangachoki.plantspotscout.ui
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import com.iangachoki.plantspotscout.data.PlantRepository
 import com.iangachoki.plantspotscout.model.LightBand
 import com.iangachoki.plantspotscout.model.Plant
 import com.iangachoki.plantspotscout.model.PlantType
 import com.iangachoki.plantspotscout.model.Spot
 import com.iangachoki.plantspotscout.model.rankSpots
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /**
  * Exposes spots and plants from [PlantRepository] to the UI.
  */
-class SpotsViewModel(
-    private val repository: PlantRepository = PlantRepository
-) : ViewModel() {
+class SpotsViewModel(application: Application) : AndroidViewModel(application) {
 
-    val spots: StateFlow<List<Spot>> = repository.spots
-    val plants: StateFlow<List<Plant>> = repository.plants
-    val rooms: List<String> = repository.rooms
-    val plantTypes: List<PlantType> = repository.plantTypes
+    private val repository = PlantRepository.getInstance(application)
+
+    // Empty until Room answers. These only update while a screen is collecting them.
+    val spots: StateFlow<List<Spot>> = repository.spots.asState()
+    val plants: StateFlow<List<Plant>> = repository.plants.asState()
+    val plantTypes: StateFlow<List<PlantType>> = repository.plantTypes.asState()
+    val rooms: List<String> = PlantRepository.rooms
     val demoMode: StateFlow<Boolean> = repository.demoMode
+
+    private fun <T> Flow<List<T>>.asState(): StateFlow<List<T>> =
+        stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun spot(id: Long): Flow<Spot?> = repository.spot(id)
 
     fun setDemoMode(enabled: Boolean) {
         repository.setDemoMode(enabled)
     }
 
     fun clearAllData() {
-        repository.clearAll()
+        viewModelScope.launch { repository.clearAll() }
     }
 
     fun addSpot(name: String, room: String, lightBand: LightBand = LightBand.MEDIUM) {
         if (name.isBlank()) return
-        repository.addSpot(name, room, lightBand)
+        viewModelScope.launch { repository.addSpot(name, room, lightBand) }
     }
 
     fun updateSpot(id: Long, name: String, room: String) {
         if (name.isBlank()) return
-        repository.updateSpot(id, name, room)
+        viewModelScope.launch { repository.updateSpot(id, name, room) }
     }
 
     fun updateLightBand(id: Long, lightBand: LightBand) {
-        repository.updateLightBand(id, lightBand)
+        viewModelScope.launch { repository.updateLightBand(id, lightBand) }
     }
 
     fun updatePhoto(id: Long, photoUri: String) {
-        repository.updatePhoto(id, photoUri)
+        viewModelScope.launch { repository.updatePhoto(id, photoUri) }
     }
 
     fun deleteSpot(id: Long) {
-        repository.deleteSpot(id)
+        viewModelScope.launch { repository.deleteSpot(id) }
+    }
+
+    fun addPlant(nickname: String, type: PlantType, spotId: Long? = null) {
+        if (nickname.isBlank()) return
+        viewModelScope.launch { repository.addPlant(nickname, type, spotId) }
+    }
+
+    fun updatePlant(plant: Plant) {
+        if (plant.nickname.isBlank()) return
+        viewModelScope.launch { repository.updatePlant(plant) }
+    }
+
+    fun deletePlant(plant: Plant) {
+        viewModelScope.launch { repository.deletePlant(plant) }
     }
 
     /** Spots ordered from best to worst for [plant]. */
     fun rankSpotsFor(plant: Plant): List<Spot> = rankSpots(plant.type.lightNeeds, spots.value)
-
-    fun spotName(spotId: Long?): String? =
-        spots.value.firstOrNull { it.id == spotId }?.name
 }

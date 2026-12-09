@@ -18,6 +18,7 @@ import com.iangachoki.plantspotscout.ui.SpotsViewModel
 import com.iangachoki.plantspotscout.ui.spots.SpotDetailScreen
 import com.iangachoki.plantspotscout.ui.theme.PlantSpotScoutTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -69,7 +70,7 @@ class SpotDetailActivity : ComponentActivity() {
                     onBack = ::finish,
                     onDeleted = ::finish,
                     onMeasure = { spot ->
-                        measureLauncher.launch(MeasureSessionActivity.newIntent(this, spot.name, spot.id))
+                        measureLauncher.launch(MeasureSessionActivity.newIntent(this, spot.id))
                     },
                     onTakePhoto = { takePhoto() }
                 )
@@ -87,8 +88,9 @@ class SpotDetailActivity : ComponentActivity() {
 
     /** Writes the photo to app storage and points the spot at it, replacing any old photo. */
     private fun savePhoto(bitmap: Bitmap) {
-        val oldPhoto = viewModel.spots.value.firstOrNull { it.id == spotId }?.photoUri
         lifecycleScope.launch {
+            // Read from Room: after the camera returns, no list may be loaded yet.
+            val oldPhoto = viewModel.spot(spotId).first()?.photoUri
             val file = withContext(Dispatchers.IO) {
                 val dir = File(filesDir, "spot_photos").apply { mkdirs() }
                 val file = File(dir, "spot_${spotId}_${System.currentTimeMillis()}.jpg")

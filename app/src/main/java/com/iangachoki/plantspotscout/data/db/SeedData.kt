@@ -2,7 +2,7 @@ package com.iangachoki.plantspotscout.data.db
 
 import com.iangachoki.plantspotscout.model.LightBand
 
-/** The built-in plant types, shared by the database seed and PlantRepository. Ids must never change. */
+/** The built-in plant types, used to seed the database. Ids must never change. */
 val seedPlantTypes = listOf(
     PlantTypeEntity(1, "Snake plant", "Dracaena trifasciata", LightBand.LOW, careNote = null),
     PlantTypeEntity(2, "Pothos", "Epipremnum aureum", LightBand.MEDIUM, careNote = null),
