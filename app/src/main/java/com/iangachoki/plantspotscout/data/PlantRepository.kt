@@ -1,8 +1,9 @@
 package com.iangachoki.plantspotscout.data
 
+import com.iangachoki.plantspotscout.data.db.seedPlantTypes
+import com.iangachoki.plantspotscout.data.db.toModel
 import com.iangachoki.plantspotscout.model.LightBand
 import com.iangachoki.plantspotscout.model.Plant
-import com.iangachoki.plantspotscout.model.PlantType
 import com.iangachoki.plantspotscout.model.Spot
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,13 +17,14 @@ object PlantRepository {
 
     val rooms = listOf("Living room", "Bedroom", "Kitchen", "Bathroom", "Balcony", "Office")
 
-    private val snakePlant = PlantType("Snake plant", LightBand.LOW, "Dracaena trifasciata")
-    private val pothos = PlantType("Pothos", LightBand.MEDIUM, "Epipremnum aureum")
-    private val monstera = PlantType("Monstera", LightBand.BRIGHT_INDIRECT, "Monstera deliciosa")
-    private val aloe = PlantType("Aloe vera", LightBand.DIRECT, "Aloe vera")
-    private val peaceLily = PlantType("Peace lily", LightBand.LOW, "Spathiphyllum wallisii")
+    val plantTypes = seedPlantTypes.map { it.toModel() }
 
-    val plantTypes = listOf(snakePlant, pothos, monstera, aloe, peaceLily)
+    // Same order as seedPlantTypes.
+    private val snakePlant = plantTypes[0]
+    private val pothos = plantTypes[1]
+    private val monstera = plantTypes[2]
+    private val aloe = plantTypes[3]
+    private val peaceLily = plantTypes[4]
 
     private val _spots = MutableStateFlow(
         listOf(
