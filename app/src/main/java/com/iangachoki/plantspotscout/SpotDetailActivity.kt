@@ -18,6 +18,7 @@ import com.iangachoki.plantspotscout.ui.SpotsViewModel
 import com.iangachoki.plantspotscout.ui.spots.SpotDetailScreen
 import com.iangachoki.plantspotscout.ui.theme.PlantSpotScoutTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -34,10 +35,11 @@ class SpotDetailActivity : ComponentActivity() {
     private val measureLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        val data = result.data
-        if (result.resultCode == RESULT_OK && data != null && data.hasExtra(MeasureSessionActivity.EXTRA_LUX)) {
-            val lux = data.getFloatExtra(MeasureSessionActivity.EXTRA_LUX, 0f)
-            val band = LightBand.fromLux(lux)
+        val session = MeasureSessionActivity.readingFrom(result.data)
+        if (result.resultCode == RESULT_OK && session != null) {
+            // The session goes into the reading history, and its band onto the spot.
+            viewModel.addReading(spotId, session)
+            val band = LightBand.fromLux(session.lux)
             viewModel.updateLightBand(spotId, band)
             Toast.makeText(this, getString(R.string.light_band_updated, band.label), Toast.LENGTH_SHORT).show()
         }
@@ -69,7 +71,7 @@ class SpotDetailActivity : ComponentActivity() {
                     onBack = ::finish,
                     onDeleted = ::finish,
                     onMeasure = { spot ->
-                        measureLauncher.launch(MeasureSessionActivity.newIntent(this, spot.name, spot.id))
+                        measureLauncher.launch(MeasureSessionActivity.newIntent(this, spot.id))
                     },
                     onTakePhoto = { takePhoto() }
                 )
@@ -87,8 +89,9 @@ class SpotDetailActivity : ComponentActivity() {
 
     /** Writes the photo to app storage and points the spot at it, replacing any old photo. */
     private fun savePhoto(bitmap: Bitmap) {
-        val oldPhoto = viewModel.spots.value.firstOrNull { it.id == spotId }?.photoUri
         lifecycleScope.launch {
+            // Read from Room: after the camera returns, no list may be loaded yet.
+            val oldPhoto = viewModel.spot(spotId).first()?.photoUri
             val file = withContext(Dispatchers.IO) {
                 val dir = File(filesDir, "spot_photos").apply { mkdirs() }
                 val file = File(dir, "spot_${spotId}_${System.currentTimeMillis()}.jpg")

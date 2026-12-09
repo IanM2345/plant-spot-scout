@@ -8,7 +8,9 @@ import java.net.URLEncoder
 data class PlantType(
     val name: String,
     val lightNeeds: LightBand,
-    val scientificName: String = ""
+    val scientificName: String = "",
+    /** The plant_type row id; 0 when the type did not come from the database. */
+    val id: Long = 0
 ) {
     /** A web search for care tips. Good enough until each type has its own curated page. */
     val careUrl: String

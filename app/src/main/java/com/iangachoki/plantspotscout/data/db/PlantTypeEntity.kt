@@ -6,7 +6,7 @@ import androidx.room.TypeConverters
 import com.iangachoki.plantspotscout.model.LightBand
 import com.iangachoki.plantspotscout.model.PlantType
 
-/** One row per kind of plant. The model has no id or care note, so those live only here. */
+/** One row per kind of plant. The model has no care note, so that lives only here. */
 @Entity(tableName = "plant_type")
 @TypeConverters(LightBandConverter::class)
 data class PlantTypeEntity(
@@ -17,7 +17,7 @@ data class PlantTypeEntity(
     val careNote: String?
 )
 
-fun PlantTypeEntity.toModel() = PlantType(name, lightNeeds, scientificName)
+fun PlantTypeEntity.toModel() = PlantType(name, lightNeeds, scientificName, id)
 
 fun PlantType.toEntity(id: Long, careNote: String? = null) =
     PlantTypeEntity(id, name, scientificName, lightNeeds, careNote)

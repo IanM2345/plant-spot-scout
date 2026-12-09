@@ -29,8 +29,8 @@ fun humidityAdvice(percent: Float?): Int? = when {
 
 /**
  * True when the pressure fell by more than [CLOUD_DROP_HPA] since the spot's last reading.
- * It compares with the spot's last reading because pressure barely changes within one session.
- * The last readings live in memory, so they reset on restart until Room is added in Milestone 3.
+ * It compares with the spot's last saved reading because pressure barely changes within one session.
+ * That reading is in Room, so the check still works after a restart.
  */
 fun cloudLikely(previousHpa: Float?, currentHpa: Float?): Boolean =
     previousHpa != null && currentHpa != null && previousHpa - currentHpa > CLOUD_DROP_HPA

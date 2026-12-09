@@ -54,6 +54,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.iangachoki.plantspotscout.R
 import com.iangachoki.plantspotscout.model.LightBand
+import com.iangachoki.plantspotscout.model.SessionReading
 import com.iangachoki.plantspotscout.model.averageLux
 import com.iangachoki.plantspotscout.model.cloudLikely
 import com.iangachoki.plantspotscout.model.humidityAdvice
@@ -88,9 +89,8 @@ fun MeasureSessionScreen(
     demoModeOn: Boolean,
     onTurnOnDemo: () -> Unit,
     onCancel: () -> Unit,
-    onUseReading: (lux: Float) -> Unit,
+    onUseReading: (SessionReading) -> Unit,
     previousHpa: Float?,
-    onPressureSaved: (hpa: Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var phase by rememberSaveable { mutableStateOf(Phase.READY) }
@@ -108,7 +108,9 @@ fun MeasureSessionScreen(
     val sensorManager = remember { context.getSystemService(Context.SENSOR_SERVICE) as SensorManager }
     val sensor = remember { sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT) }
     val accelerometer = remember { sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) }
-    var skipped by remember { mutableIntStateOf(0) }
+    // Both counts are saved so a rotation after the session cannot turn them into 0.
+    var kept by rememberSaveable { mutableIntStateOf(0) }
+    var skipped by rememberSaveable { mutableIntStateOf(0) }
     var moving by remember { mutableStateOf(false) }
     var lastMoveMs by remember { mutableLongStateOf(0L) }
     var lastMagnitude by remember { mutableStateOf<Float?>(null) }
@@ -164,6 +166,7 @@ fun MeasureSessionScreen(
         envLatest.indices.forEach { envLatest[it] = null }
         envAverages = ArrayList(envSamples.map { averageLux(it) })
         secondsLeft = 0
+        kept = readings.size
         tooMuchMovement = tooMuchMovement(readings.size, skipped)
         average = if (tooMuchMovement) null else averageLux(readings)
         phase = Phase.DONE
@@ -179,7 +182,7 @@ fun MeasureSessionScreen(
                 useRandom = true
                 phase = Phase.MEASURING
             },
-            onPickBand = { onUseReading(it.midLux) },
+            onPickBand = { onUseReading(SessionReading(it.midLux)) },
             modifier = modifier
         )
         return
@@ -206,7 +209,10 @@ fun MeasureSessionScreen(
             ) {
                 TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
                 Button(
-                    onClick = { envAverages[2]?.let(onPressureSaved); average?.let(onUseReading) },
+                    onClick = {
+                        val (humidity, temperature, pressure) = envAverages
+                        average?.let { onUseReading(SessionReading(it, kept, skipped, humidity, temperature, pressure)) }
+                    },
                     enabled = phase == Phase.DONE && average != null
                 ) {
                     Text(stringResource(R.string.use_reading))
@@ -282,7 +288,7 @@ fun MeasureSessionScreen(
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
-                    stringResource(R.string.samples_kept, readings.size, skipped),
+                    stringResource(R.string.samples_kept, if (phase == Phase.DONE) kept else readings.size, skipped),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }

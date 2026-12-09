@@ -38,4 +38,4 @@ data class PlantEntity(
 /** The row only holds the type's id, so the caller passes the matching [type]. */
 fun PlantEntity.toModel(type: PlantType) = Plant(id, nickname, type, currentSpotId)
 
-fun Plant.toEntity(plantTypeId: Long) = PlantEntity(id, nickname, plantTypeId, currentSpotId)
+fun Plant.toEntity() = PlantEntity(id, nickname, type.id, currentSpotId)

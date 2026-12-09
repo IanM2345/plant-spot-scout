@@ -72,6 +72,7 @@ import java.io.File
 fun MyPlantsScreen(viewModel: SpotsViewModel, modifier: Modifier = Modifier) {
     val plants by viewModel.plants.collectAsState()
     val spots by viewModel.spots.collectAsState()
+    val plantTypes by viewModel.plantTypes.collectAsState()
 
     var rankingFor by rememberSaveable { mutableStateOf<Long?>(null) }
     val context = LocalContext.current
@@ -135,7 +136,7 @@ fun MyPlantsScreen(viewModel: SpotsViewModel, modifier: Modifier = Modifier) {
     when (val result = outcome) {
         is Identification.Found -> IdentifyResultsDialog(
             matches = result.matches,
-            types = viewModel.plantTypes,
+            types = plantTypes,
             onPickType = { identifiedType = it; outcome = null },
             onClose = { outcome = null }
         )
@@ -149,7 +150,7 @@ fun MyPlantsScreen(viewModel: SpotsViewModel, modifier: Modifier = Modifier) {
     }
     if (picking) {
         PlantTypePickerDialog(
-            types = viewModel.plantTypes,
+            types = plantTypes,
             onPick = { identifiedType = it; picking = false },
             onClose = { picking = false }
         )

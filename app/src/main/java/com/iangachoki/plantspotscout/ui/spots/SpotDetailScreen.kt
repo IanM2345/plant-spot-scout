@@ -57,6 +57,7 @@ import com.iangachoki.plantspotscout.model.bandDistance
 import com.iangachoki.plantspotscout.model.PlantType
 import com.iangachoki.plantspotscout.model.Spot
 import com.iangachoki.plantspotscout.ui.SpotsViewModel
+import kotlinx.coroutines.flow.map
 
 @Composable
 fun SpotDetailScreen(
@@ -68,8 +69,11 @@ fun SpotDetailScreen(
     onTakePhoto: (Spot) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val spots by viewModel.spots.collectAsState()
-    val spot = spots.firstOrNull { it.id == spotId }
+    // Read by id from Room. Null means still loading; an empty list means there is no such spot.
+    val found by remember(spotId) { viewModel.spot(spotId).map { listOfNotNull(it) } }
+        .collectAsState(initial = null)
+    val spot = found?.firstOrNull()
+    val plantTypes by viewModel.plantTypes.collectAsState()
     var showEditDialog by rememberSaveable { mutableStateOf(false) }
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
@@ -78,13 +82,13 @@ fun SpotDetailScreen(
     Box(modifier = modifier.fillMaxSize()) {
         if (spot == null) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.spot_not_found))
+                if (found != null) Text(stringResource(R.string.spot_not_found))
             }
             PhotoHeaderTopBar(onBack = onBack)
         } else {
             SpotDetails(
                 spot = spot,
-                plantTypes = viewModel.plantTypes,
+                plantTypes = plantTypes,
                 onEdit = { showEditDialog = true },
                 onMeasure = { onMeasure(spot) }
             )
