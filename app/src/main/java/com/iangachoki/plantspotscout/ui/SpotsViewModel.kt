@@ -7,6 +7,7 @@ import com.iangachoki.plantspotscout.data.PlantRepository
 import com.iangachoki.plantspotscout.model.LightBand
 import com.iangachoki.plantspotscout.model.Plant
 import com.iangachoki.plantspotscout.model.PlantType
+import com.iangachoki.plantspotscout.model.SessionReading
 import com.iangachoki.plantspotscout.model.Spot
 import com.iangachoki.plantspotscout.model.rankSpots
 import kotlinx.coroutines.flow.Flow
@@ -54,6 +55,10 @@ class SpotsViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateLightBand(id: Long, lightBand: LightBand) {
         viewModelScope.launch { repository.updateLightBand(id, lightBand) }
+    }
+
+    fun addReading(spotId: Long, session: SessionReading) {
+        viewModelScope.launch { repository.addReading(spotId, session) }
     }
 
     fun updatePhoto(id: Long, photoUri: String) {

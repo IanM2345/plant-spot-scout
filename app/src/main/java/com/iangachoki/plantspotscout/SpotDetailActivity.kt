@@ -35,10 +35,11 @@ class SpotDetailActivity : ComponentActivity() {
     private val measureLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        val data = result.data
-        if (result.resultCode == RESULT_OK && data != null && data.hasExtra(MeasureSessionActivity.EXTRA_LUX)) {
-            val lux = data.getFloatExtra(MeasureSessionActivity.EXTRA_LUX, 0f)
-            val band = LightBand.fromLux(lux)
+        val session = MeasureSessionActivity.readingFrom(result.data)
+        if (result.resultCode == RESULT_OK && session != null) {
+            // The session goes into the reading history, and its band onto the spot.
+            viewModel.addReading(spotId, session)
+            val band = LightBand.fromLux(session.lux)
             viewModel.updateLightBand(spotId, band)
             Toast.makeText(this, getString(R.string.light_band_updated, band.label), Toast.LENGTH_SHORT).show()
         }

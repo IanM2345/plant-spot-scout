@@ -4,12 +4,15 @@ import android.content.Context
 import com.iangachoki.plantspotscout.data.db.AppDatabase
 import com.iangachoki.plantspotscout.data.db.PlantDao
 import com.iangachoki.plantspotscout.data.db.PlantTypeDao
+import com.iangachoki.plantspotscout.data.db.ReadingDao
+import com.iangachoki.plantspotscout.data.db.ReadingEntity
 import com.iangachoki.plantspotscout.data.db.SpotDao
 import com.iangachoki.plantspotscout.data.db.toEntity
 import com.iangachoki.plantspotscout.data.db.toModel
 import com.iangachoki.plantspotscout.model.LightBand
 import com.iangachoki.plantspotscout.model.Plant
 import com.iangachoki.plantspotscout.model.PlantType
+import com.iangachoki.plantspotscout.model.SessionReading
 import com.iangachoki.plantspotscout.model.Spot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -28,6 +31,7 @@ import kotlinx.coroutines.withContext
 class PlantRepository private constructor(
     private val spotDao: SpotDao,
     private val plantDao: PlantDao,
+    private val readingDao: ReadingDao,
     plantTypeDao: PlantTypeDao
 ) {
 
@@ -86,6 +90,22 @@ class PlantRepository private constructor(
     suspend fun updateLightBand(id: Long, lightBand: LightBand) =
         write { spotDao.updateLightBand(id, lightBand) }
 
+    /** Adds one row to the spot's reading history, stamped with the current time. */
+    suspend fun addReading(spotId: Long, session: SessionReading): Long = write {
+        readingDao.insert(
+            ReadingEntity(
+                spotId = spotId,
+                averageLux = session.lux,
+                sampleCount = session.sampleCount,
+                skippedCount = session.skippedCount,
+                humidity = session.humidity,
+                temperatureC = session.temperatureC,
+                pressureHpa = session.pressureHpa,
+                timestamp = System.currentTimeMillis()
+            )
+        )
+    }
+
     suspend fun updatePhoto(id: Long, photoUri: String) =
         write { spotDao.updatePhoto(id, photoUri) }
 
@@ -110,7 +130,7 @@ class PlantRepository private constructor(
 
         fun getInstance(context: Context): PlantRepository = instance ?: synchronized(this) {
             instance ?: AppDatabase.getInstance(context).let { db ->
-                PlantRepository(db.spotDao(), db.plantDao(), db.plantTypeDao()).also { instance = it }
+                PlantRepository(db.spotDao(), db.plantDao(), db.readingDao(), db.plantTypeDao()).also { instance = it }
             }
         }
     }

@@ -9,13 +9,15 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.iangachoki.plantspotscout.data.PlantRepository
+import com.iangachoki.plantspotscout.model.SessionReading
 import com.iangachoki.plantspotscout.ui.measure.MeasureSessionScreen
 import com.iangachoki.plantspotscout.ui.theme.PlantSpotScoutTheme
 import kotlinx.coroutines.flow.map
 
 /**
  * Measures the light in one spot. Spot Detail starts it for a result with [newIntent] and
- * gets the average reading back in [EXTRA_LUX].
+ * gets the session back
+ * with [readingFrom].
  */
 class MeasureSessionActivity : ComponentActivity() {
 
@@ -37,8 +39,8 @@ class MeasureSessionActivity : ComponentActivity() {
                     demoModeOn = repository.demoMode.value,
                     onTurnOnDemo = { repository.setDemoMode(true) },
                     onCancel = ::finish,
-                    onUseReading = { lux ->
-                        setResult(RESULT_OK, Intent().putExtra(EXTRA_LUX, lux))
+                    onUseReading = { session ->
+                        setResult(RESULT_OK, resultIntent(session))
                         finish()
                     }
                 )
@@ -49,8 +51,37 @@ class MeasureSessionActivity : ComponentActivity() {
     companion object {
         private const val EXTRA_SPOT_ID = "com.iangachoki.plantspotscout.extra.SPOT_ID"
 
-        /** Average lux of the session, sent back in the result intent. */
-        const val EXTRA_LUX = "com.iangachoki.plantspotscout.extra.LUX"
+        // Result extras. A missing environment extra means the value is null.
+        private const val EXTRA_LUX = "com.iangachoki.plantspotscout.extra.LUX"
+        private const val EXTRA_SAMPLE_COUNT = "com.iangachoki.plantspotscout.extra.SAMPLE_COUNT"
+        private const val EXTRA_SKIPPED_COUNT = "com.iangachoki.plantspotscout.extra.SKIPPED_COUNT"
+        private const val EXTRA_HUMIDITY = "com.iangachoki.plantspotscout.extra.HUMIDITY"
+        private const val EXTRA_TEMPERATURE = "com.iangachoki.plantspotscout.extra.TEMPERATURE"
+        private const val EXTRA_PRESSURE = "com.iangachoki.plantspotscout.extra.PRESSURE"
+
+        private fun resultIntent(session: SessionReading): Intent = Intent()
+            .putExtra(EXTRA_LUX, session.lux)
+            .putExtra(EXTRA_SAMPLE_COUNT, session.sampleCount)
+            .putExtra(EXTRA_SKIPPED_COUNT, session.skippedCount)
+            .apply {
+                session.humidity?.let { putExtra(EXTRA_HUMIDITY, it) }
+                session.temperatureC?.let { putExtra(EXTRA_TEMPERATURE, it) }
+                session.pressureHpa?.let { putExtra(EXTRA_PRESSURE, it) }
+            }
+
+        /** Reads a result back; null when [data] carries no reading. */
+        fun readingFrom(data: Intent?): SessionReading? {
+            if (data == null || !data.hasExtra(EXTRA_LUX)) return null
+            fun optional(key: String) = if (data.hasExtra(key)) data.getFloatExtra(key, 0f) else null
+            return SessionReading(
+                lux = data.getFloatExtra(EXTRA_LUX, 0f),
+                sampleCount = data.getIntExtra(EXTRA_SAMPLE_COUNT, 0),
+                skippedCount = data.getIntExtra(EXTRA_SKIPPED_COUNT, 0),
+                humidity = optional(EXTRA_HUMIDITY),
+                temperatureC = optional(EXTRA_TEMPERATURE),
+                pressureHpa = optional(EXTRA_PRESSURE)
+            )
+        }
 
         fun newIntent(context: Context, spotId: Long): Intent =
             Intent(context, MeasureSessionActivity::class.java).putExtra(EXTRA_SPOT_ID, spotId)
