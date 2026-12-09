@@ -25,8 +25,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 /**
- * Spots, plants and plant types come from Room. Demo mode and pressure are still in memory.
- * Use [getInstance]: the in-memory values must be shared between activities.
+ * Spots, plants and plant types come from Room. Demo mode is still in memory.
+ * Use [getInstance]: demo mode must be shared between activities.
  */
 class PlantRepository private constructor(
     private val spotDao: SpotDao,
@@ -58,14 +58,9 @@ class PlantRepository private constructor(
         _demoMode.value = enabled
     }
 
-    // Last average pressure (hPa) saved for each spot ID. Still in memory only.
-    private val lastPressure = mutableMapOf<Long, Float>()
-
-    fun lastPressure(spotId: Long): Float? = lastPressure[spotId]
-
-    fun setLastPressure(spotId: Long, hpa: Float) {
-        lastPressure[spotId] = hpa
-    }
+    /** Pressure (hPa) of the spot's last saved reading; null if it has none. */
+    suspend fun lastPressure(spotId: Long): Float? =
+        withContext(Dispatchers.IO) { readingDao.latestForSpot(spotId)?.pressureHpa }
 
     // NonCancellable: a write must still finish if its screen closes right away, as after Delete.
     private suspend fun <T> write(block: suspend () -> T): T =
@@ -73,7 +68,6 @@ class PlantRepository private constructor(
 
     /** Removes every spot and plant. Plant types stay. */
     suspend fun clearAll() {
-        lastPressure.clear()
         write {
             plantDao.deleteAll()
             spotDao.deleteAll()
@@ -111,7 +105,6 @@ class PlantRepository private constructor(
 
     /** Removes the spot. The database leaves its plants without a spot. */
     suspend fun deleteSpot(id: Long) {
-        lastPressure.remove(id)
         write { spotDao.deleteById(id) }
     }
 

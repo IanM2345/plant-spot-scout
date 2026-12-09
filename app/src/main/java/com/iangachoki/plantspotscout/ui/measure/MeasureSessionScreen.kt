@@ -91,7 +91,6 @@ fun MeasureSessionScreen(
     onCancel: () -> Unit,
     onUseReading: (SessionReading) -> Unit,
     previousHpa: Float?,
-    onPressureSaved: (hpa: Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var phase by rememberSaveable { mutableStateOf(Phase.READY) }
@@ -212,7 +211,6 @@ fun MeasureSessionScreen(
                 Button(
                     onClick = {
                         val (humidity, temperature, pressure) = envAverages
-                        pressure?.let(onPressureSaved)
                         average?.let { onUseReading(SessionReading(it, kept, skipped, humidity, temperature, pressure)) }
                     },
                     enabled = phase == Phase.DONE && average != null

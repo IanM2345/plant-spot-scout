@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import com.iangachoki.plantspotscout.data.PlantRepository
 import com.iangachoki.plantspotscout.model.SessionReading
 import com.iangachoki.plantspotscout.ui.measure.MeasureSessionScreen
@@ -31,10 +32,11 @@ class MeasureSessionActivity : ComponentActivity() {
         setContent {
             PlantSpotScoutTheme {
                 val spotName by spotNameFlow.collectAsState(initial = "")
+                // Loaded once from the saved readings; null until it arrives.
+                val previousHpa by produceState<Float?>(null) { value = repository.lastPressure(spotId) }
                 MeasureSessionScreen(
                     spotName = spotName,
-                    previousHpa = repository.lastPressure(spotId),
-                    onPressureSaved = { repository.setLastPressure(spotId, it) },
+                    previousHpa = previousHpa,
                     startWithRandom = repository.demoMode.value,
                     demoModeOn = repository.demoMode.value,
                     onTurnOnDemo = { repository.setDemoMode(true) },
