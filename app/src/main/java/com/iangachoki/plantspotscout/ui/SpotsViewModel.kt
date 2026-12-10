@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.iangachoki.plantspotscout.data.PlantRepository
+import com.iangachoki.plantspotscout.data.db.ReadingEntity
 import com.iangachoki.plantspotscout.model.LightBand
 import com.iangachoki.plantspotscout.model.Plant
 import com.iangachoki.plantspotscout.model.PlantType
@@ -35,6 +36,8 @@ class SpotsViewModel(application: Application) : AndroidViewModel(application) {
 
     fun spot(id: Long): Flow<Spot?> = repository.spot(id)
 
+    fun readings(spotId: Long): Flow<List<ReadingEntity>> = repository.readings(spotId)
+
     fun setDemoMode(enabled: Boolean) {
         repository.setDemoMode(enabled)
     }
@@ -59,6 +62,10 @@ class SpotsViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addReading(spotId: Long, session: SessionReading) {
         viewModelScope.launch { repository.addReading(spotId, session) }
+    }
+
+    fun deleteReading(reading: ReadingEntity) {
+        viewModelScope.launch { repository.deleteReading(reading) }
     }
 
     fun updatePhoto(id: Long, photoUri: String) {

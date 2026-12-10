@@ -1,6 +1,7 @@
 package com.iangachoki.plantspotscout.ui.spots
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -50,14 +51,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.iangachoki.plantspotscout.R
+import com.iangachoki.plantspotscout.data.db.ReadingEntity
+import com.iangachoki.plantspotscout.model.TimeOfDay
+import com.iangachoki.plantspotscout.model.readingDate
+import com.iangachoki.plantspotscout.model.timeOfDay
 import com.iangachoki.plantspotscout.model.LightFit
 import com.iangachoki.plantspotscout.model.bandDistance
 import com.iangachoki.plantspotscout.model.PlantType
 import com.iangachoki.plantspotscout.model.Spot
 import com.iangachoki.plantspotscout.ui.SpotsViewModel
 import kotlinx.coroutines.flow.map
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.math.roundToInt
 
 @Composable
 fun SpotDetailScreen(
@@ -74,8 +85,11 @@ fun SpotDetailScreen(
         .collectAsState(initial = null)
     val spot = found?.firstOrNull()
     val plantTypes by viewModel.plantTypes.collectAsState()
+    // Null while loading, so the empty message never flashes for a spot with history.
+    val readings by remember(spotId) { viewModel.readings(spotId) }.collectAsState(initial = null)
     var showEditDialog by rememberSaveable { mutableStateOf(false) }
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
+    var readingToDelete by rememberSaveable { mutableStateOf<Long?>(null) }
     var showMenu by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
@@ -89,6 +103,8 @@ fun SpotDetailScreen(
             SpotDetails(
                 spot = spot,
                 plantTypes = plantTypes,
+                readings = readings,
+                onDeleteReading = { readingToDelete = it.id },
                 onEdit = { showEditDialog = true },
                 onMeasure = { onMeasure(spot) }
             )
@@ -149,6 +165,30 @@ fun SpotDetailScreen(
         )
     }
 
+    readings?.find { it.id == readingToDelete }?.let { reading ->
+        AlertDialog(
+            onDismissRequest = { readingToDelete = null },
+            title = { Text(stringResource(R.string.delete_reading_title)) },
+            text = { Text(stringResource(R.string.delete_reading_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        readingToDelete = null
+                        viewModel.deleteReading(reading)
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text(stringResource(R.string.delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { readingToDelete = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
     if (showDeleteDialog && spot != null) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
@@ -179,6 +219,8 @@ fun SpotDetailScreen(
 private fun SpotDetails(
     spot: Spot,
     plantTypes: List<PlantType>,
+    readings: List<ReadingEntity>?,
+    onDeleteReading: (ReadingEntity) -> Unit,
     onEdit: () -> Unit,
     onMeasure: () -> Unit,
     modifier: Modifier = Modifier
@@ -203,7 +245,19 @@ private fun SpotDetails(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
         Text(spot.name, style = MaterialTheme.typography.headlineMedium)
-        LightBandChip(spot.lightBand)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            LightBandChip(spot.lightBand)
+            readings?.firstOrNull()?.let {
+                Text(
+                    stringResource(R.string.about_lux, it.averageLux.toInt()),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
 
         Text(
             stringResource(R.string.best_plants),
@@ -228,6 +282,10 @@ private fun SpotDetails(
             }
         }
 
+        if (readings != null) {
+            Readings(readings, onDeleteReading)
+        }
+
         Row(
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             modifier = Modifier
@@ -242,6 +300,82 @@ private fun SpotDetails(
             }
         }
         }
+    }
+}
+
+@Composable
+private fun Readings(readings: List<ReadingEntity>, onDelete: (ReadingEntity) -> Unit) {
+    Text(
+        stringResource(R.string.readings),
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.padding(top = Spacing.sectionGap)
+    )
+    if (readings.isEmpty()) {
+        Text(stringResource(R.string.no_readings), style = MaterialTheme.typography.bodyMedium)
+        return
+    }
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        readings.forEachIndexed { index, reading ->
+            if (index > 0) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
+            ReadingRow(reading, onLongPress = { onDelete(reading) })
+        }
+    }
+}
+
+@Composable
+private fun ReadingRow(reading: ReadingEntity, onLongPress: () -> Unit) {
+    val time = Instant.ofEpochMilli(reading.timestamp).atZone(ZoneId.systemDefault()).toLocalDateTime()
+    val detail = if (reading.sampleCount == 0) {
+        stringResource(R.string.entered_by_hand)
+    } else {
+        val timeOfDay = stringResource(
+            when (timeOfDay(time.toLocalTime())) {
+                TimeOfDay.MORNING -> R.string.morning
+                TimeOfDay.MIDDAY -> R.string.midday
+                TimeOfDay.EVENING -> R.string.evening
+            }
+        )
+        reading.humidity
+            ?.let { stringResource(R.string.reading_humidity, timeOfDay, it.roundToInt()) }
+            ?: timeOfDay
+    }
+    val date = readingDate(time, LocalDate.now(), stringResource(R.string.today), stringResource(R.string.yesterday))
+    val lux = stringResource(R.string.lux_value, reading.averageLux.toInt())
+    val description = stringResource(R.string.reading_description, date, detail, lux)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                onClick = {},
+                onLongClickLabel = stringResource(R.string.delete),
+                onLongClick = onLongPress
+            )
+            .semantics { contentDescription = description }
+            .padding(horizontal = Spacing.cardPadding, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                date,
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Text(
+                detail,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Text(
+            lux,
+            style = MaterialTheme.typography.bodyLarge
+        )
     }
 }
 
