@@ -21,8 +21,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+
+/** The band a spot should take once [deletedId] is gone; null means keep the current one. */
+internal fun bandAfterDelete(newestFirst: List<ReadingEntity>, deletedId: Long): LightBand? =
+    if (newestFirst.firstOrNull()?.id != deletedId) null
+    else newestFirst.getOrNull(1)?.let { LightBand.fromLux(it.averageLux) }
 
 /**
  * Spots, plants and plant types come from Room. Demo mode is still in memory.
@@ -101,6 +107,13 @@ class PlantRepository private constructor(
                 timestamp = System.currentTimeMillis()
             )
         )
+    }
+
+    /** Deletes a reading. If it was the latest, the spot takes the band of the one before it. */
+    suspend fun deleteReading(reading: ReadingEntity) = write {
+        val band = bandAfterDelete(readingDao.forSpot(reading.spotId).first(), reading.id)
+        readingDao.delete(reading)
+        band?.let { spotDao.updateLightBand(reading.spotId, it) }
     }
 
     suspend fun updatePhoto(id: Long, photoUri: String) =

@@ -1,6 +1,7 @@
 package com.iangachoki.plantspotscout.ui.spots
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -50,6 +51,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.iangachoki.plantspotscout.R
 import com.iangachoki.plantspotscout.data.db.ReadingEntity
@@ -86,6 +89,7 @@ fun SpotDetailScreen(
     val readings by remember(spotId) { viewModel.readings(spotId) }.collectAsState(initial = null)
     var showEditDialog by rememberSaveable { mutableStateOf(false) }
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
+    var readingToDelete by rememberSaveable { mutableStateOf<Long?>(null) }
     var showMenu by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
@@ -100,6 +104,7 @@ fun SpotDetailScreen(
                 spot = spot,
                 plantTypes = plantTypes,
                 readings = readings,
+                onDeleteReading = { readingToDelete = it.id },
                 onEdit = { showEditDialog = true },
                 onMeasure = { onMeasure(spot) }
             )
@@ -160,6 +165,30 @@ fun SpotDetailScreen(
         )
     }
 
+    readings?.find { it.id == readingToDelete }?.let { reading ->
+        AlertDialog(
+            onDismissRequest = { readingToDelete = null },
+            title = { Text(stringResource(R.string.delete_reading_title)) },
+            text = { Text(stringResource(R.string.delete_reading_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        readingToDelete = null
+                        viewModel.deleteReading(reading)
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text(stringResource(R.string.delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { readingToDelete = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
     if (showDeleteDialog && spot != null) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
@@ -191,6 +220,7 @@ private fun SpotDetails(
     spot: Spot,
     plantTypes: List<PlantType>,
     readings: List<ReadingEntity>?,
+    onDeleteReading: (ReadingEntity) -> Unit,
     onEdit: () -> Unit,
     onMeasure: () -> Unit,
     modifier: Modifier = Modifier
@@ -253,7 +283,7 @@ private fun SpotDetails(
         }
 
         if (readings != null) {
-            Readings(readings)
+            Readings(readings, onDeleteReading)
         }
 
         Row(
@@ -274,7 +304,7 @@ private fun SpotDetails(
 }
 
 @Composable
-private fun Readings(readings: List<ReadingEntity>) {
+private fun Readings(readings: List<ReadingEntity>, onDelete: (ReadingEntity) -> Unit) {
     Text(
         stringResource(R.string.readings),
         style = MaterialTheme.typography.titleLarge,
@@ -293,13 +323,13 @@ private fun Readings(readings: List<ReadingEntity>) {
             if (index > 0) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
-            ReadingRow(reading)
+            ReadingRow(reading, onLongPress = { onDelete(reading) })
         }
     }
 }
 
 @Composable
-private fun ReadingRow(reading: ReadingEntity) {
+private fun ReadingRow(reading: ReadingEntity, onLongPress: () -> Unit) {
     val time = Instant.ofEpochMilli(reading.timestamp).atZone(ZoneId.systemDefault()).toLocalDateTime()
     val detail = if (reading.sampleCount == 0) {
         stringResource(R.string.entered_by_hand)
@@ -315,16 +345,25 @@ private fun ReadingRow(reading: ReadingEntity) {
             ?.let { stringResource(R.string.reading_humidity, timeOfDay, it.roundToInt()) }
             ?: timeOfDay
     }
+    val date = readingDate(time, LocalDate.now(), stringResource(R.string.today), stringResource(R.string.yesterday))
+    val lux = stringResource(R.string.lux_value, reading.averageLux.toInt())
+    val description = stringResource(R.string.reading_description, date, detail, lux)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .combinedClickable(
+                onClick = {},
+                onLongClickLabel = stringResource(R.string.delete),
+                onLongClick = onLongPress
+            )
+            .semantics { contentDescription = description }
             .padding(horizontal = Spacing.cardPadding, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                readingDate(time, LocalDate.now(), stringResource(R.string.today), stringResource(R.string.yesterday)),
+                date,
                 style = MaterialTheme.typography.bodyLarge
             )
             Text(
@@ -334,7 +373,7 @@ private fun ReadingRow(reading: ReadingEntity) {
             )
         }
         Text(
-            stringResource(R.string.lux_value, reading.averageLux.toInt()),
+            lux,
             style = MaterialTheme.typography.bodyLarge
         )
     }

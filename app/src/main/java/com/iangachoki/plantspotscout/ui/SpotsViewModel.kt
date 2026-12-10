@@ -64,6 +64,10 @@ class SpotsViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { repository.addReading(spotId, session) }
     }
 
+    fun deleteReading(reading: ReadingEntity) {
+        viewModelScope.launch { repository.deleteReading(reading) }
+    }
+
     fun updatePhoto(id: Long, photoUri: String) {
         viewModelScope.launch { repository.updatePhoto(id, photoUri) }
     }

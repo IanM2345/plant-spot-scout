@@ -146,4 +146,7 @@
     <string name="reading_humidity">%1$s · humidity %2$d%%</string>
     <string name="entered_by_hand">Entered by hand</string>
     <string name="lux_value">%1$,d lux</string>
+    <string name="delete_reading_title">Delete this reading?</string>
+    <string name="delete_reading_message">It will be removed from this spot\'s history.</string>
+    <string name="reading_description">%1$s, %2$s, %3$s, long press to delete</string>
 </resources>
