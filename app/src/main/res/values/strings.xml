@@ -53,7 +53,7 @@
     <string name="advice_humid">Humid spot: good for ferns and calatheas</string>
     <string name="cloud_likely">Cloud likely, this reading may be lower than usual</string>
     <string name="seconds_left">%1$d:%2$02d left</string>
-    <string name="about_lux">about %1$d lux</string>
+    <string name="about_lux">about %1$,d lux</string>
     <string name="samples_kept">%1$d kept · %2$d skipped</string>
     <string name="random_readings">Random readings</string>
     <string name="slider_lux">Slider: %1$d lx</string>
@@ -136,4 +136,14 @@
     <string name="house_summary_title">Your home</string>
     <string name="house_summary_bright">You have room for light-loving plants</string>
     <string name="house_summary_low">Mostly low light. Shade-tolerant plants will do best</string>
+    <string name="readings">Readings</string>
+    <string name="no_readings">No readings yet. Measure this spot to start its history.</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="morning">Morning</string>
+    <string name="midday">Midday</string>
+    <string name="evening">Evening</string>
+    <string name="reading_humidity">%1$s · humidity %2$d%%</string>
+    <string name="entered_by_hand">Entered by hand</string>
+    <string name="lux_value">%1$,d lux</string>
 </resources>

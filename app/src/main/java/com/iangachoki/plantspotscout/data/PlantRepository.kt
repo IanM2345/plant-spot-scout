@@ -49,6 +49,9 @@ class PlantRepository private constructor(
     /** Emits null when there is no spot with this id. */
     fun spot(id: Long): Flow<Spot?> = spotDao.getById(id).map { it?.toModel() }
 
+    /** The spot's history, newest first. */
+    fun readings(spotId: Long): Flow<List<ReadingEntity>> = readingDao.forSpot(spotId)
+
     private val _demoMode = MutableStateFlow(false)
 
     /** When on, Measure Session starts with simulated readings instead of the slider. */
