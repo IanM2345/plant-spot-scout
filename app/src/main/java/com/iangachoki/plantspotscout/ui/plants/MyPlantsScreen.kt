@@ -1,5 +1,6 @@
 package com.iangachoki.plantspotscout.ui.plants
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -50,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.iangachoki.plantspotscout.AddPlantActivity
 import com.iangachoki.plantspotscout.BuildConfig
 import com.iangachoki.plantspotscout.R
 import com.iangachoki.plantspotscout.data.identifyPlant
@@ -92,6 +94,13 @@ fun MyPlantsScreen(viewModel: SpotsViewModel, modifier: Modifier = Modifier) {
         } else file?.delete()
     }
 
+    // The list updates through Room; the result only says which new plant to rank.
+    val addPlant = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            rankingFor = result.data?.getLongExtra(AddPlantActivity.EXTRA_PLANT_ID, 0)
+        }
+    }
+
     val takePhoto: () -> Unit = {
         if (BuildConfig.PLANTNET_API_KEY.isBlank()) {
             Toast.makeText(context, R.string.identify_not_set_up, Toast.LENGTH_SHORT).show()
@@ -129,6 +138,7 @@ fun MyPlantsScreen(viewModel: SpotsViewModel, modifier: Modifier = Modifier) {
             context.startActivity(Intent.createChooser(send, context.getString(R.string.share_plant)))
         },
         onIdentify = takePhoto,
+        onAdd = { addPlant.launch(AddPlantActivity.newIntent(context)) },
         modifier = modifier
     )
 
@@ -138,6 +148,7 @@ fun MyPlantsScreen(viewModel: SpotsViewModel, modifier: Modifier = Modifier) {
             matches = result.matches,
             types = plantTypes,
             onPickType = { identifiedType = it; outcome = null },
+            onAddType = { outcome = null; addPlant.launch(AddPlantActivity.newIntent(context, it.id)) },
             onClose = { outcome = null }
         )
         is Identification.Failed -> IdentifyFailedDialog(
@@ -178,6 +189,7 @@ private fun PlantList(
     onOpenCarePage: (Plant) -> Unit,
     onShare: (Plant) -> Unit,
     onIdentify: () -> Unit,
+    onAdd: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -186,6 +198,7 @@ private fun PlantList(
             subtitle = stringResource(R.string.my_plants_subtitle),
             actions = {
                 TopBarIconButton(R.drawable.ic_camera, stringResource(R.string.identify_plant), onClick = onIdentify)
+                TopBarIconButton(R.drawable.ic_add, stringResource(R.string.add_plant), onClick = onAdd)
             }
         )
         if (plants.isEmpty()) {
@@ -334,7 +347,8 @@ private fun PlantListPreview() {
             onWhereShouldThisGo = {},
             onOpenCarePage = {},
             onShare = {},
-            onIdentify = {}
+            onIdentify = {},
+            onAdd = {}
         )
     }
 }

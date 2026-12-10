@@ -1,6 +1,8 @@
 package com.iangachoki.plantspotscout.ui.plants
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,13 +40,18 @@ fun IdentifyResultsDialog(
     matches: List<PlantMatch>,
     types: List<PlantType>,
     onPickType: (PlantType) -> Unit,
+    onAddType: (PlantType) -> Unit,
     onClose: () -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(stringResource(R.string.identify_plant)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Scrolls, because three matches with buttons can be taller than the dialog.
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 if (isNotSure(matches)) {
                     Text(
                         stringResource(R.string.not_sure_note),
@@ -73,6 +80,9 @@ fun IdentifyResultsDialog(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.primary
                                 )
+                                TextButton(onClick = { onAddType(type) }) {
+                                    Text(stringResource(R.string.add_to_my_plants))
+                                }
                             }
                         }
                         Text(

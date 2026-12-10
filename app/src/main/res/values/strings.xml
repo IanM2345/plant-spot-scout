@@ -149,4 +149,10 @@
     <string name="delete_reading_title">Delete this reading?</string>
     <string name="delete_reading_message">It will be removed from this spot\'s history.</string>
     <string name="reading_description">%1$s, %2$s, %3$s, long press to delete</string>
+    <string name="add_plant">Add a plant</string>
+    <string name="what_kind_of_plant">What kind of plant?</string>
+    <string name="search_plants">Search %1$d plants</string>
+    <string name="nickname_optional">Nickname (optional)</string>
+    <string name="add_and_find_spot">Add and find its best spot</string>
+    <string name="add_to_my_plants">Add to my plants</string>
 </resources>
