@@ -119,6 +119,9 @@ fun MyPlantsScreen(viewModel: SpotsViewModel, modifier: Modifier = Modifier) {
     PlantList(
         plants = plants,
         spots = spots,
+        plantTypes = plantTypes,
+        onSave = viewModel::updatePlant,
+        onDelete = viewModel::deletePlant,
         onWhereShouldThisGo = { rankingFor = it.id },
         onOpenCarePage = { plant ->
             val view = Intent(Intent.ACTION_VIEW, Uri.parse(plant.type.careUrl))
@@ -185,6 +188,9 @@ fun MyPlantsScreen(viewModel: SpotsViewModel, modifier: Modifier = Modifier) {
 private fun PlantList(
     plants: List<Plant>,
     spots: List<Spot>,
+    plantTypes: List<PlantType>,
+    onSave: (Plant) -> Unit,
+    onDelete: (Plant) -> Unit,
     onWhereShouldThisGo: (Plant) -> Unit,
     onOpenCarePage: (Plant) -> Unit,
     onShare: (Plant) -> Unit,
@@ -213,6 +219,10 @@ private fun PlantList(
                 PlantCard(
                     plant = plant,
                     spot = spots.firstOrNull { it.id == plant.currentSpotId },
+                    spots = spots,
+                    plantTypes = plantTypes,
+                    onSave = onSave,
+                    onDelete = { onDelete(plant) },
                     onWhereShouldThisGo = { onWhereShouldThisGo(plant) },
                     onOpenCarePage = { onOpenCarePage(plant) },
                     onShare = { onShare(plant) }
@@ -227,11 +237,22 @@ private fun PlantList(
 private fun PlantCard(
     plant: Plant,
     spot: Spot?,
+    spots: List<Spot>,
+    plantTypes: List<PlantType>,
+    onSave: (Plant) -> Unit,
+    onDelete: () -> Unit,
     onWhereShouldThisGo: () -> Unit,
     onOpenCarePage: () -> Unit,
     onShare: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var action by rememberSaveable { mutableStateOf<PlantAction?>(null) }
+    when (action) {
+        PlantAction.EDIT -> EditPlantDialog(plant, plantTypes, { onSave(it); action = null }, { action = null })
+        PlantAction.MOVE -> MovePlantDialog(spots, { onSave(plant.copy(currentSpotId = it)); action = null }, { action = null })
+        PlantAction.DELETE -> DeletePlantDialog(plant, { onDelete(); action = null }, { action = null })
+        null -> {}
+    }
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
@@ -277,7 +298,7 @@ private fun PlantCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        spot?.let { stringResource(R.string.plant_in_spot, it.name, it.room) }
+                        spot?.let { stringResource(R.string.plant_in_spot, it.name) }
                             ?: stringResource(R.string.no_spot),
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (spot == null) {
@@ -287,6 +308,7 @@ private fun PlantCard(
                         }
                     )
                 }
+                PlantMenu { action = it }
             }
             HorizontalDivider(
                 color = MaterialTheme.colorScheme.outlineVariant,
@@ -344,6 +366,9 @@ private fun PlantListPreview() {
                 Plant(2, "Lily", PlantType("Peace lily", LightBand.LOW))
             ),
             spots = listOf(spot),
+            plantTypes = emptyList(),
+            onSave = {},
+            onDelete = {},
             onWhereShouldThisGo = {},
             onOpenCarePage = {},
             onShare = {},

@@ -10,7 +10,7 @@
     <string name="share_spot">Share spot</string>
     <string name="share_spot_text">%1$s (%2$s) gets %3$s light. Found with Plant Spot Scout.</string>
     <string name="more_options">More options</string>
-    <string name="no_spot">No spot yet</string>
+    <string name="no_spot">Not placed yet</string>
     <string name="spot_photo_placeholder">Spot photo placeholder</string>
     <string name="light_band">Light: %1$s</string>
     <string name="add_spot">Add spot</string>
@@ -76,7 +76,7 @@
     <string name="light_band_updated">Light band set to %1$s</string>
     <string name="no_plants">No plants yet.</string>
     <string name="plant_needs">%1$s · needs %2$s light</string>
-    <string name="plant_in_spot">In %1$s, %2$s</string>
+    <string name="plant_in_spot">now on %1$s</string>
     <string name="where_should_this_go">Where should this go?</string>
     <string name="ranking_title">Best spots for %1$s</string>
     <string name="ranking_subtitle">Needs %1$s light. Best match first.</string>
@@ -126,6 +126,11 @@
     <string name="care_page">Care tips</string>
     <string name="no_browser">No browser found</string>
     <string name="delete_spot_message">Delete \"%1$s\"? Plants in this spot will be left without a spot.</string>
+    <string name="move_to_spot">Move to a spot</string>
+    <string name="move_no_spot">No spot</string>
+    <string name="nickname">Nickname</string>
+    <string name="plant_type">Plant type</string>
+    <string name="delete_plant_title">Delete %1$s?</string>
     <string name="delete_spot">Delete spot</string>
     <string name="demo_readings">Demo readings</string>
     <string name="slider">Slider</string>
