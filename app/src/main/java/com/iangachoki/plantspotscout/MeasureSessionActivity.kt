@@ -9,11 +9,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.lifecycle.lifecycleScope
 import com.iangachoki.plantspotscout.data.PlantRepository
 import com.iangachoki.plantspotscout.model.SessionReading
 import com.iangachoki.plantspotscout.ui.measure.MeasureSessionScreen
 import com.iangachoki.plantspotscout.ui.theme.PlantSpotScoutTheme
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /**
  * Measures the light in one spot. Spot Detail starts it for a result with [newIntent] and
@@ -34,18 +37,22 @@ class MeasureSessionActivity : ComponentActivity() {
                 val spotName by spotNameFlow.collectAsState(initial = "")
                 // Loaded once from the saved readings; null until it arrives.
                 val previousHpa by produceState<Float?>(null) { value = repository.lastPressure(spotId) }
+                // The screen reads demo mode once when it starts, so wait for the saved value.
+                val demoMode by produceState<Boolean?>(null) { value = repository.demoMode.first() }
+                demoMode?.let { demo ->
                 MeasureSessionScreen(
                     spotName = spotName,
                     previousHpa = previousHpa,
-                    startWithRandom = repository.demoMode.value,
-                    demoModeOn = repository.demoMode.value,
-                    onTurnOnDemo = { repository.setDemoMode(true) },
+                    startWithRandom = demo,
+                    demoModeOn = demo,
+                    onTurnOnDemo = { lifecycleScope.launch { repository.setDemoMode(true) } },
                     onCancel = ::finish,
                     onUseReading = { session ->
                         setResult(RESULT_OK, resultIntent(session))
                         finish()
                     }
                 )
+                }
             }
         }
     }

@@ -45,10 +45,15 @@
             android:parentActivityName=".MainActivity"
             android:theme="@style/Theme.PlantSpotScout"
             android:windowSoftInputMode="adjustResize" />
+        <!-- The phone lies flat during a session, and flat phones flip between portrait and landscape
+             on their own, which would restart the session. configChanges keeps the activity alive
+             for other changes too (dark mode, font size, window resize), which also restart it. -->
         <activity
             android:name=".MeasureSessionActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|fontScale"
             android:exported="false"
             android:parentActivityName=".SpotDetailActivity"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.PlantSpotScout" />
         <activity
             android:name=".AddPlantActivity"
