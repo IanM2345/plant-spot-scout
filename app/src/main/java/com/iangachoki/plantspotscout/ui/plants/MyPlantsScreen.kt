@@ -1,5 +1,6 @@
 package com.iangachoki.plantspotscout.ui.plants
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -50,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.iangachoki.plantspotscout.AddPlantActivity
 import com.iangachoki.plantspotscout.BuildConfig
 import com.iangachoki.plantspotscout.R
 import com.iangachoki.plantspotscout.data.identifyPlant
@@ -92,6 +94,13 @@ fun MyPlantsScreen(viewModel: SpotsViewModel, modifier: Modifier = Modifier) {
         } else file?.delete()
     }
 
+    // The list updates through Room; the result only says which new plant to rank.
+    val addPlant = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            rankingFor = result.data?.getLongExtra(AddPlantActivity.EXTRA_PLANT_ID, 0)
+        }
+    }
+
     val takePhoto: () -> Unit = {
         if (BuildConfig.PLANTNET_API_KEY.isBlank()) {
             Toast.makeText(context, R.string.identify_not_set_up, Toast.LENGTH_SHORT).show()
@@ -110,6 +119,9 @@ fun MyPlantsScreen(viewModel: SpotsViewModel, modifier: Modifier = Modifier) {
     PlantList(
         plants = plants,
         spots = spots,
+        plantTypes = plantTypes,
+        onSave = viewModel::updatePlant,
+        onDelete = viewModel::deletePlant,
         onWhereShouldThisGo = { rankingFor = it.id },
         onOpenCarePage = { plant ->
             val view = Intent(Intent.ACTION_VIEW, Uri.parse(plant.type.careUrl))
@@ -129,6 +141,7 @@ fun MyPlantsScreen(viewModel: SpotsViewModel, modifier: Modifier = Modifier) {
             context.startActivity(Intent.createChooser(send, context.getString(R.string.share_plant)))
         },
         onIdentify = takePhoto,
+        onAdd = { addPlant.launch(AddPlantActivity.newIntent(context)) },
         modifier = modifier
     )
 
@@ -138,6 +151,7 @@ fun MyPlantsScreen(viewModel: SpotsViewModel, modifier: Modifier = Modifier) {
             matches = result.matches,
             types = plantTypes,
             onPickType = { identifiedType = it; outcome = null },
+            onAddType = { outcome = null; addPlant.launch(AddPlantActivity.newIntent(context, it.id)) },
             onClose = { outcome = null }
         )
         is Identification.Failed -> IdentifyFailedDialog(
@@ -174,10 +188,14 @@ fun MyPlantsScreen(viewModel: SpotsViewModel, modifier: Modifier = Modifier) {
 private fun PlantList(
     plants: List<Plant>,
     spots: List<Spot>,
+    plantTypes: List<PlantType>,
+    onSave: (Plant) -> Unit,
+    onDelete: (Plant) -> Unit,
     onWhereShouldThisGo: (Plant) -> Unit,
     onOpenCarePage: (Plant) -> Unit,
     onShare: (Plant) -> Unit,
     onIdentify: () -> Unit,
+    onAdd: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -186,6 +204,7 @@ private fun PlantList(
             subtitle = stringResource(R.string.my_plants_subtitle),
             actions = {
                 TopBarIconButton(R.drawable.ic_camera, stringResource(R.string.identify_plant), onClick = onIdentify)
+                TopBarIconButton(R.drawable.ic_add, stringResource(R.string.add_plant), onClick = onAdd)
             }
         )
         if (plants.isEmpty()) {
@@ -200,6 +219,10 @@ private fun PlantList(
                 PlantCard(
                     plant = plant,
                     spot = spots.firstOrNull { it.id == plant.currentSpotId },
+                    spots = spots,
+                    plantTypes = plantTypes,
+                    onSave = onSave,
+                    onDelete = { onDelete(plant) },
                     onWhereShouldThisGo = { onWhereShouldThisGo(plant) },
                     onOpenCarePage = { onOpenCarePage(plant) },
                     onShare = { onShare(plant) }
@@ -214,11 +237,22 @@ private fun PlantList(
 private fun PlantCard(
     plant: Plant,
     spot: Spot?,
+    spots: List<Spot>,
+    plantTypes: List<PlantType>,
+    onSave: (Plant) -> Unit,
+    onDelete: () -> Unit,
     onWhereShouldThisGo: () -> Unit,
     onOpenCarePage: () -> Unit,
     onShare: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var action by rememberSaveable { mutableStateOf<PlantAction?>(null) }
+    when (action) {
+        PlantAction.EDIT -> EditPlantDialog(plant, plantTypes, { onSave(it); action = null }, { action = null })
+        PlantAction.MOVE -> MovePlantDialog(spots, { onSave(plant.copy(currentSpotId = it)); action = null }, { action = null })
+        PlantAction.DELETE -> DeletePlantDialog(plant, { onDelete(); action = null }, { action = null })
+        null -> {}
+    }
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
@@ -264,7 +298,7 @@ private fun PlantCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        spot?.let { stringResource(R.string.plant_in_spot, it.name, it.room) }
+                        spot?.let { stringResource(R.string.plant_in_spot, it.name) }
                             ?: stringResource(R.string.no_spot),
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (spot == null) {
@@ -274,6 +308,7 @@ private fun PlantCard(
                         }
                     )
                 }
+                PlantMenu { action = it }
             }
             HorizontalDivider(
                 color = MaterialTheme.colorScheme.outlineVariant,
@@ -331,10 +366,14 @@ private fun PlantListPreview() {
                 Plant(2, "Lily", PlantType("Peace lily", LightBand.LOW))
             ),
             spots = listOf(spot),
+            plantTypes = emptyList(),
+            onSave = {},
+            onDelete = {},
             onWhereShouldThisGo = {},
             onOpenCarePage = {},
             onShare = {},
-            onIdentify = {}
+            onIdentify = {},
+            onAdd = {}
         )
     }
 }

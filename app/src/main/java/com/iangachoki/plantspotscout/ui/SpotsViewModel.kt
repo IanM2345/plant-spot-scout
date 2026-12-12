@@ -76,10 +76,9 @@ class SpotsViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { repository.deleteSpot(id) }
     }
 
-    fun addPlant(nickname: String, type: PlantType, spotId: Long? = null) {
-        if (nickname.isBlank()) return
-        viewModelScope.launch { repository.addPlant(nickname, type, spotId) }
-    }
+    /** Saves a plant with no spot yet and returns its id. A blank [nickname] becomes the type's name. */
+    suspend fun addPlant(nickname: String, type: PlantType): Long =
+        repository.addPlant(nickname.ifBlank { type.name }, type, spotId = null)
 
     fun updatePlant(plant: Plant) {
         if (plant.nickname.isBlank()) return
