@@ -241,7 +241,7 @@ private fun SpotDetails(
                 .height(180.dp + statusBarHeight)
         )
         Column(
-            modifier = Modifier.padding(horizontal = Spacing.screenPadding, vertical = Spacing.sm),
+            modifier = Modifier.padding(start = Spacing.screenPadding, top = Spacing.lg, end = Spacing.screenPadding, bottom = Spacing.sm),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
         Text(spot.name, style = MaterialTheme.typography.headlineMedium)

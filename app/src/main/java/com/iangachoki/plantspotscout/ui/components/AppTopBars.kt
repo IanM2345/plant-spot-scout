@@ -195,8 +195,8 @@ fun CloseTopBar(title: String, onClose: () -> Unit, modifier: Modifier = Modifie
 }
 
 /**
- * A round button for [PhotoHeaderTopBar]: a surface-coloured circle with the icon in onSurface,
- * so it stays visible on any photo. The circle is 40 dp inside a 48 dp tap area.
+ * A round button for [PhotoHeaderTopBar]: a background-coloured circle with the icon in onSurface,
+ * so it stays visible on any photo.
  */
 @Composable
 fun PhotoHeaderAction(
@@ -208,7 +208,7 @@ fun PhotoHeaderAction(
     IconButton(onClick = onClick, modifier = modifier.size(Spacing.minTouchTarget)) {
         Surface(
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surface,
+            color = MaterialTheme.colorScheme.background,
             contentColor = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(Spacing.photoButton)
         ) {
@@ -239,7 +239,7 @@ fun PhotoHeaderTopBar(
         PhotoHeaderAction(R.drawable.ic_arrow_back, stringResource(R.string.back), onBack)
         Row(
             modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.End,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
             content = actions
         )

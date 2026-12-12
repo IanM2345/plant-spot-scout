@@ -19,5 +19,5 @@ object Spacing {
     val sectionGap = 24.dp // above a section title
     val buttonHeight = 48.dp
     val minTouchTarget = 48.dp // smallest tappable area for any icon button
-    val photoButton = 40.dp // round button drawn over a photo
+    val photoButton = 48.dp // round button drawn over a photo
 }
