@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -77,6 +78,8 @@ fun MyPlantsScreen(viewModel: SpotsViewModel, modifier: Modifier = Modifier) {
 
     var rankingFor by rememberSaveable { mutableStateOf<Long?>(null) }
     val context = LocalContext.current
+    val resources = LocalResources.current
+    val shareTitle = stringResource(R.string.share_plant)
     var identifying by remember { mutableStateOf(false) }
     var outcome by remember { mutableStateOf<Identification?>(null) }
     var picking by remember { mutableStateOf(false) }
@@ -134,10 +137,10 @@ fun MyPlantsScreen(viewModel: SpotsViewModel, modifier: Modifier = Modifier) {
             val text = bestSpotMessage(context, plant, viewModel.rankSpotsFor(plant).firstOrNull())
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.share_subject, plant.nickname))
+                putExtra(Intent.EXTRA_SUBJECT, resources.getString(R.string.share_subject, plant.nickname))
                 putExtra(Intent.EXTRA_TEXT, text)
             }
-            context.startActivity(Intent.createChooser(send, context.getString(R.string.share_plant)))
+            context.startActivity(Intent.createChooser(send, shareTitle))
         },
         onIdentify = takePhoto,
         onAdd = { addPlant.launch(AddPlantActivity.newIntent(context)) },

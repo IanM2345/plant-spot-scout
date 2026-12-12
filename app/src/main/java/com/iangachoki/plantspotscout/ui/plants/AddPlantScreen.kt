@@ -79,6 +79,7 @@ fun AddPlantScreen(
                         )
                     }
                     item {
+                        // A plain Column, not lazy: the list is short and fixed, and it has to share one rounded card.
                         Card(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             shape = MaterialTheme.shapes.medium,
