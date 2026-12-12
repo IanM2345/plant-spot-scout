@@ -112,7 +112,7 @@ private fun SpotList(
         var selected by rememberSaveable { mutableStateOf<String?>(null) }
         val room = selected.takeIf { it in rooms } // a room whose last spot is gone falls back to All
         LazyRow(
-            contentPadding = PaddingValues(start = Spacing.screenPadding),
+            contentPadding = PaddingValues(start = Spacing.headerPadding),
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
             items(listOf<String?>(null) + rooms) { r ->
@@ -182,10 +182,10 @@ fun SpotCard(spot: Spot, onClick: () -> Unit, modifier: Modifier = Modifier) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(
-            modifier = Modifier.padding(Spacing.cardPadding),
+            modifier = Modifier.padding(horizontal = Spacing.cardPadding, vertical = Spacing.lg),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SpotPhoto(spot.photoUri, size = 56.dp, shape = RoundedCornerShape(8.dp))
+            SpotPhoto(spot.photoUri, size = 64.dp)
             Column(
                 modifier = Modifier
                     .padding(start = 16.dp)

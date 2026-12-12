@@ -125,7 +125,7 @@ fun LargeTitleTopBar(
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.background)
             .topBarInsets()
-            .padding(horizontal = Spacing.screenPadding, vertical = Spacing.sm),
+            .padding(horizontal = Spacing.headerPadding, vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
         TitleBlock(
