@@ -17,9 +17,6 @@ import com.iangachoki.plantspotscout.model.Spot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -31,14 +28,14 @@ internal fun bandAfterDelete(newestFirst: List<ReadingEntity>, deletedId: Long):
     else newestFirst.getOrNull(1)?.let { LightBand.fromLux(it.averageLux) }
 
 /**
- * Spots, plants and plant types come from Room. Demo mode is still in memory.
- * Use [getInstance]: demo mode must be shared between activities.
+ * Spots, plants and plant types come from Room. Demo mode comes from [SettingsStore].
  */
 class PlantRepository private constructor(
     private val spotDao: SpotDao,
     private val plantDao: PlantDao,
     private val readingDao: ReadingDao,
-    plantTypeDao: PlantTypeDao
+    plantTypeDao: PlantTypeDao,
+    private val settings: SettingsStore
 ) {
 
     // Room flows emit again after every write, so nothing here is updated by hand.
@@ -58,14 +55,10 @@ class PlantRepository private constructor(
     /** The spot's history, newest first. */
     fun readings(spotId: Long): Flow<List<ReadingEntity>> = readingDao.forSpot(spotId)
 
-    private val _demoMode = MutableStateFlow(false)
-
     /** When on, Measure Session starts with simulated readings instead of the slider. */
-    val demoMode: StateFlow<Boolean> = _demoMode.asStateFlow()
+    val demoMode: Flow<Boolean> = settings.demoMode
 
-    fun setDemoMode(enabled: Boolean) {
-        _demoMode.value = enabled
-    }
+    suspend fun setDemoMode(enabled: Boolean) = settings.setDemoMode(enabled)
 
     /** Pressure (hPa) of the spot's last saved reading; null if it has none. */
     suspend fun lastPressure(spotId: Long): Float? =
@@ -75,11 +68,12 @@ class PlantRepository private constructor(
     private suspend fun <T> write(block: suspend () -> T): T =
         withContext(Dispatchers.IO + NonCancellable) { block() }
 
-    /** Removes every spot and plant. Plant types stay. */
+    /** Removes every spot and plant and resets the settings. Plant types stay. */
     suspend fun clearAll() {
         write {
             plantDao.deleteAll()
             spotDao.deleteAll()
+            settings.reset()
         }
     }
 
@@ -139,7 +133,7 @@ class PlantRepository private constructor(
 
         fun getInstance(context: Context): PlantRepository = instance ?: synchronized(this) {
             instance ?: AppDatabase.getInstance(context).let { db ->
-                PlantRepository(db.spotDao(), db.plantDao(), db.readingDao(), db.plantTypeDao()).also { instance = it }
+                PlantRepository(db.spotDao(), db.plantDao(), db.readingDao(), db.plantTypeDao(), SettingsStore(context)).also { instance = it }
             }
         }
     }

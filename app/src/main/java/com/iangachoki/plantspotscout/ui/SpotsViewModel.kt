@@ -29,7 +29,8 @@ class SpotsViewModel(application: Application) : AndroidViewModel(application) {
     val plants: StateFlow<List<Plant>> = repository.plants.asState()
     val plantTypes: StateFlow<List<PlantType>> = repository.plantTypes.asState()
     val rooms: List<String> = PlantRepository.rooms
-    val demoMode: StateFlow<Boolean> = repository.demoMode
+    val demoMode: StateFlow<Boolean> =
+        repository.demoMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     private fun <T> Flow<List<T>>.asState(): StateFlow<List<T>> =
         stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -39,7 +40,7 @@ class SpotsViewModel(application: Application) : AndroidViewModel(application) {
     fun readings(spotId: Long): Flow<List<ReadingEntity>> = repository.readings(spotId)
 
     fun setDemoMode(enabled: Boolean) {
-        repository.setDemoMode(enabled)
+        viewModelScope.launch { repository.setDemoMode(enabled) }
     }
 
     fun clearAllData() {
