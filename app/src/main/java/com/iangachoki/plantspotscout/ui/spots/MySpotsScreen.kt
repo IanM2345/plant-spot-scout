@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -95,7 +96,7 @@ private fun SpotList(
     Column(modifier = modifier.fillMaxSize()) {
         LargeTitleTopBar(
             title = stringResource(R.string.tab_my_spots),
-            subtitle = stringResource(R.string.my_spots_subtitle)
+            subtitle = if (spots.isEmpty()) null else pluralStringResource(R.plurals.spots_measured, spots.size, spots.size)
         )
         if (spots.isEmpty()) {
             EmptyState(
@@ -118,11 +119,11 @@ private fun SpotList(
                 FilterChip(
                     selected = room == r,
                     onClick = { selected = r },
-                    label = { Text(r ?: stringResource(R.string.all_rooms)) },
+                    label = { Text(r ?: stringResource(R.string.all_rooms), style = MaterialTheme.typography.bodyLarge) },
                     colors = FilterChipDefaults.filterChipColors(
-                        labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        labelColor = MaterialTheme.colorScheme.onSurface,
                         selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.primary
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 )
             }

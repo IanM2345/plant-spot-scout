@@ -75,9 +75,9 @@
     <string name="light_band_updated">Light band set to %1$s</string>
     <string name="no_plants">No plants yet.</string>
     <string name="plant_needs">%1$s · needs %2$s light</string>
-    <string name="plant_in_spot">now on %1$s</string>
+    <string name="plant_in_spot">now on the %1$s</string>
     <string name="where_should_this_go">Where should this go?</string>
-    <string name="ranking_title">Best spots for %1$s</string>
+    <string name="ranking_title">Where should %1$s go?</string>
     <string name="ranking_subtitle">Needs %1$s light. Best match first.</string>
     <string name="spot_current">%1$s (current)</string>
     <string name="reason_best">Best match</string>
@@ -88,10 +88,10 @@
     <string name="close">Close</string>
     <string name="settings_measuring">Measuring</string>
     <string name="demo_mode">Demo mode</string>
-    <string name="demo_mode_summary">Use simulated light readings instead of the slider.</string>
+    <string name="demo_mode_summary">On a phone with no light sensor, use simulated readings instead of the no-sensor screen.</string>
     <string name="settings_data">Data</string>
-    <string name="clear_data">Clear data</string>
-    <string name="clear_data_summary">Remove all spots and plants.</string>
+    <string name="clear_data">Clear all data</string>
+    <string name="clear_data_summary">Deletes every spot, plant and reading.</string>
     <string name="clear_data_title">Clear all data?</string>
     <string name="clear_data_message">Every spot and plant will be removed. This can\'t be undone.</string>
     <string name="clear">Clear</string>
@@ -133,7 +133,10 @@
     <string name="delete_spot">Delete spot</string>
     <string name="demo_readings">Demo readings</string>
     <string name="slider">Slider</string>
-    <string name="my_spots_subtitle">Places around your home and the light they get.</string>
+    <plurals name="spots_measured">
+        <item quantity="one">%1$d spot measured</item>
+        <item quantity="other">%1$d spots measured</item>
+    </plurals>
     <string name="my_plants_subtitle">Each plant and how well its spot suits it.</string>
     <string name="gauge_min">Low</string>
     <string name="gauge_max">Direct</string>
