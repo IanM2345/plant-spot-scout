@@ -28,7 +28,6 @@ import com.iangachoki.plantspotscout.ui.theme.PlantSpotScoutTheme
 import com.iangachoki.plantspotscout.ui.theme.containerColor
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.math.sqrt
 
 private const val START_ANGLE = 180f
 private const val SWEEP_ANGLE = 180f
@@ -47,6 +46,7 @@ fun LightGauge(lux: Float?, modifier: Modifier = Modifier) {
     val fraction by animateFloatAsState(target, label = "gauge")
     val needleColor = MaterialTheme.colorScheme.onSurface
     val tickColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val holeColor = MaterialTheme.colorScheme.background
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         val width = minOf(maxWidth, MAX_WIDTH)
@@ -77,7 +77,8 @@ fun LightGauge(lux: Float?, modifier: Modifier = Modifier) {
                 val direction = Offset(cos(angle).toFloat(), sin(angle).toFloat())
                 val tip = pivot + direction * (radius - strokeWidth / 2f - 4.dp.toPx())
                 drawLine(needleColor, pivot, tip, strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
-                drawCircle(needleColor, radius = 7.dp.toPx(), center = pivot)
+                drawCircle(needleColor, radius = 10.dp.toPx(), center = pivot)
+                drawCircle(holeColor, radius = 4.dp.toPx(), center = pivot)
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(stringResource(R.string.gauge_min), style = MaterialTheme.typography.labelMedium, color = tickColor)
@@ -87,8 +88,13 @@ fun LightGauge(lux: Float?, modifier: Modifier = Modifier) {
     }
 }
 
-/** Where [lux] sits along the arc, from 0 to 1. */
-private fun gaugeFraction(lux: Float): Float = sqrt(lux.coerceIn(0f, LightBand.MAX_LUX) / LightBand.MAX_LUX)
+/** Where [lux] sits along the arc, from 0 to 1. Each band gets an equal quarter, as in the design. */
+private fun gaugeFraction(lux: Float): Float {
+    val l = lux.coerceIn(0f, LightBand.MAX_LUX)
+    val band = LightBand.fromLux(l)
+    val top = LightBand.entries.getOrNull(band.ordinal + 1)?.minLux ?: LightBand.MAX_LUX
+    return (band.ordinal + (l - band.minLux) / (top - band.minLux)) / LightBand.entries.size
+}
 
 @Preview(showBackground = true)
 @Composable
