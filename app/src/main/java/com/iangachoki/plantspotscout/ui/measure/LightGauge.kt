@@ -20,6 +20,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.iangachoki.plantspotscout.R
@@ -27,6 +29,7 @@ import com.iangachoki.plantspotscout.model.LightBand
 import com.iangachoki.plantspotscout.ui.theme.PlantSpotScoutTheme
 import com.iangachoki.plantspotscout.ui.theme.containerColor
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private const val START_ANGLE = 180f
@@ -47,13 +50,15 @@ fun LightGauge(lux: Float?, modifier: Modifier = Modifier) {
     val needleColor = MaterialTheme.colorScheme.onSurface
     val tickColor = MaterialTheme.colorScheme.onSurfaceVariant
     val holeColor = MaterialTheme.colorScheme.background
+    val description = lux?.let { stringResource(R.string.gauge_description, LightBand.fromLux(it).label, it.roundToInt()) }
+        ?: stringResource(R.string.gauge_no_reading)
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         val width = minOf(maxWidth, MAX_WIDTH)
         // Arc top sits stroke/2 below the canvas top, so height = radius + stroke + bottom room.
         val height = (width - STROKE_WIDTH) / 2 + STROKE_WIDTH + BOTTOM_ROOM
         Column(modifier = Modifier.width(width), horizontalAlignment = Alignment.CenterHorizontally) {
-            Canvas(modifier = Modifier.fillMaxWidth().height(height)) {
+            Canvas(modifier = Modifier.fillMaxWidth().height(height).semantics { contentDescription = description }) {
                 val strokeWidth = STROKE_WIDTH.toPx()
                 val stroke = Stroke(width = strokeWidth)
                 val radius = (this.size.width - strokeWidth) / 2f
