@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -51,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.iangachoki.plantspotscout.R
 import com.iangachoki.plantspotscout.model.LightBand
@@ -205,7 +205,8 @@ fun MeasureSessionScreen(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(horizontal = Spacing.screenPadding, vertical = Spacing.sm),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(Spacing.lg, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
                 Button(
@@ -213,7 +214,8 @@ fun MeasureSessionScreen(
                         val (humidity, temperature, pressure) = envAverages
                         average?.let { onUseReading(SessionReading(it, kept, skipped, humidity, temperature, pressure)) }
                     },
-                    enabled = phase == Phase.DONE && average != null
+                    enabled = phase == Phase.DONE && average != null,
+                    modifier = Modifier.height(Spacing.buttonHeight)
                 ) {
                     Text(stringResource(R.string.use_reading))
                 }
@@ -233,16 +235,16 @@ fun MeasureSessionScreen(
                 Surface(
                     color = WarningContainer,
                     contentColor = OnWarningContainer,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.padding(Spacing.lg),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                     ) {
-                        Icon(painterResource(R.drawable.ic_phone), contentDescription = null, modifier = Modifier.size(20.dp))
-                        Text(stringResource(R.string.hold_still), style = MaterialTheme.typography.bodyMedium)
+                        Icon(painterResource(R.drawable.ic_phone), contentDescription = null, modifier = Modifier.size(Spacing.xl))
+                        Text(stringResource(R.string.hold_still), style = MaterialTheme.typography.titleMedium)
                     }
                 }
             }
@@ -277,7 +279,7 @@ fun MeasureSessionScreen(
                 Text(LightBand.fromLux(it).label, style = MaterialTheme.typography.headlineMedium)
                 Text(
                     stringResource(R.string.about_lux, it.toInt()),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -285,18 +287,20 @@ fun MeasureSessionScreen(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
                     stringResource(R.string.seconds_left, secondsLeft / 60, secondsLeft % 60),
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     stringResource(R.string.samples_kept, if (phase == Phase.DONE) kept else readings.size, skipped),
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             LinearProgressIndicator(
                 progress = { 1f - secondsLeft / SESSION_SECONDS.toFloat() },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(4.dp)
+                    .height(Spacing.sm)
                     .clip(CircleShape),
                 trackColor = MaterialTheme.colorScheme.surfaceVariant
             )
@@ -307,7 +311,7 @@ fun MeasureSessionScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.cardGap)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 val env = if (phase == Phase.DONE) envAverages else envLatest
                 val tiles = listOf(
                     R.string.humidity to R.string.humidity_value,
@@ -329,15 +333,15 @@ fun MeasureSessionScreen(
                 }
                 if (cloudLikely(previousHpa, envAverages[2])) {
                     Surface(
-                        color = WarningContainer,
-                        contentColor = OnWarningContainer,
-                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             stringResource(R.string.cloud_likely),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(Spacing.cardPadding)
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.padding(Spacing.lg)
                         )
                     }
                 }
@@ -372,11 +376,11 @@ fun MeasureSessionScreen(
 /** One environment tile: [value] shown with [format], "–" until a value arrives, a note when [hasSensor] is false. */
 @Composable
 private fun EnvTile(label: Int, format: Int, hasSensor: Boolean, value: Float?, modifier: Modifier = Modifier) {
-    Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(12.dp), modifier = modifier) {
+    Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.medium, modifier = modifier) {
         Column(modifier = Modifier.padding(Spacing.cardPadding)) {
             Text(
                 stringResource(label),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (hasSensor) {

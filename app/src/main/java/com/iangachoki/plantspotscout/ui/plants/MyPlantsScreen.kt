@@ -8,7 +8,6 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -78,6 +79,8 @@ fun MyPlantsScreen(viewModel: SpotsViewModel, modifier: Modifier = Modifier) {
 
     var rankingFor by rememberSaveable { mutableStateOf<Long?>(null) }
     val context = LocalContext.current
+    val resources = LocalResources.current
+    val shareTitle = stringResource(R.string.share_plant)
     var identifying by remember { mutableStateOf(false) }
     var outcome by remember { mutableStateOf<Identification?>(null) }
     var picking by remember { mutableStateOf(false) }
@@ -135,10 +138,10 @@ fun MyPlantsScreen(viewModel: SpotsViewModel, modifier: Modifier = Modifier) {
             val text = bestSpotMessage(context, plant, viewModel.rankSpotsFor(plant).firstOrNull())
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.share_subject, plant.nickname))
+                putExtra(Intent.EXTRA_SUBJECT, resources.getString(R.string.share_subject, plant.nickname))
                 putExtra(Intent.EXTRA_TEXT, text)
             }
-            context.startActivity(Intent.createChooser(send, context.getString(R.string.share_plant)))
+            context.startActivity(Intent.createChooser(send, shareTitle))
         },
         onIdentify = takePhoto,
         onAdd = { addPlant.launch(AddPlantActivity.newIntent(context)) },
@@ -208,7 +211,13 @@ private fun PlantList(
             }
         )
         if (plants.isEmpty()) {
-            EmptyState(R.drawable.ic_plant, stringResource(R.string.no_plants))
+            EmptyState(
+                R.drawable.ic_plant,
+                stringResource(R.string.no_plants_body),
+                title = stringResource(R.string.no_plants),
+                titleStyle = MaterialTheme.typography.titleMedium,
+                action = { Button(onClick = onAdd) { Text(stringResource(R.string.add_plant)) } }
+            )
             return@Column
         }
         LazyColumn(
@@ -255,8 +264,7 @@ private fun PlantCard(
     }
     Card(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest)
     ) {
         Column {
             Row(
@@ -293,7 +301,7 @@ private fun PlantCard(
                         }
                     }
                     Text(
-                        stringResource(R.string.plant_needs, plant.type.name, plant.type.lightNeeds.label),
+                        stringResource(R.string.plant_needs, plant.type.name, plant.type.lightNeeds.label.lowercase()),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

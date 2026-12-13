@@ -14,10 +14,11 @@ object Spacing {
 
     // Named uses of the scale.
     val screenPadding = 16.dp // left and right margin of every screen
+    val headerPadding = screenPadding + xs // tab titles, subtitles and chips sit 4 dp inside the cards
     val cardPadding = 12.dp // inside cards
     val cardGap = 12.dp // between cards in a list
     val sectionGap = 24.dp // above a section title
     val buttonHeight = 48.dp
     val minTouchTarget = 48.dp // smallest tappable area for any icon button
-    val photoButton = 40.dp // round button drawn over a photo
+    val photoButton = 48.dp // round button drawn over a photo
 }

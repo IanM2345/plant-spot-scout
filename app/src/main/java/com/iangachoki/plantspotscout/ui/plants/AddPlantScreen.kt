@@ -1,5 +1,6 @@
 package com.iangachoki.plantspotscout.ui.plants
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,9 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -75,22 +78,36 @@ fun AddPlantScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
-                    items(types.filter { it.name.contains(search.trim(), ignoreCase = true) }, key = { it.id }) { type ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .selectable(
-                                    selected = type.id == selectedId,
-                                    role = Role.RadioButton,
-                                    onClick = { selectedId = type.id }
-                                )
-                                .padding(vertical = Spacing.md),
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-                            verticalAlignment = Alignment.CenterVertically
+                    item {
+                        // A plain Column, not lazy: the list is short and fixed, and it has to share one rounded card.
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            shape = MaterialTheme.shapes.medium,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            RadioButton(selected = type.id == selectedId, onClick = null)
-                            Text(type.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                            LightBandChip(type.lightNeeds)
+                            types.filter { it.name.contains(search.trim(), ignoreCase = true) }.forEachIndexed { index, type ->
+                                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .selectable(
+                                            selected = type.id == selectedId,
+                                            role = Role.RadioButton,
+                                            onClick = { selectedId = type.id }
+                                        )
+                                        .background(
+                                            if (type.id == selectedId) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                                            else MaterialTheme.colorScheme.surface
+                                        )
+                                        .padding(horizontal = Spacing.cardPadding, vertical = Spacing.md),
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(selected = type.id == selectedId, onClick = null)
+                                    Text(type.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                    LightBandChip(type.lightNeeds)
+                                }
+                            }
                         }
                     }
                     item {

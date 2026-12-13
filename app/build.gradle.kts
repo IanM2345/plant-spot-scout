@@ -30,9 +30,10 @@ android {
 
     buildTypes {
         release {
-            optimization {
-                enable = false
-            }
+            isMinifyEnabled = true
+            isShrinkResources = true
+            // Debug key only so the minified release build can be installed for testing and the demo; the Play Store needs a real upload key.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     compileOptions {

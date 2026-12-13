@@ -1,6 +1,5 @@
 package com.iangachoki.plantspotscout.ui.plants
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Surface
 import androidx.compose.ui.draw.clip
-import com.iangachoki.plantspotscout.ui.components.FitBadge
+import com.iangachoki.plantspotscout.ui.components.LightBandChip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.iangachoki.plantspotscout.R
-import com.iangachoki.plantspotscout.model.LightFit
 import com.iangachoki.plantspotscout.model.Plant
 import com.iangachoki.plantspotscout.model.Spot
 import com.iangachoki.plantspotscout.model.spotReason
@@ -73,12 +71,10 @@ fun SpotRankingDialog(
 
 @Composable
 private fun RankedSpotRow(position: Int, spot: Spot, plant: Plant) {
-    val fit = LightFit.of(plant.type.lightNeeds, spot.lightBand)
     val best = position == 1
     Surface(
         shape = MaterialTheme.shapes.medium,
-        color = if (best) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-        border = if (best) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
+        color = if (best) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f) else MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -114,13 +110,8 @@ private fun RankedSpotRow(position: Int, spot: Spot, plant: Plant) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Text(
-                    "${spot.room} · ${spot.lightBand.label}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
-            FitBadge(fit)
+            LightBandChip(spot.lightBand)
         }
     }
 }

@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.iangachoki.plantspotscout.R
@@ -42,11 +43,14 @@ fun AppBottomBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifie
                 onClick = { onSelect(tab) },
                 // The label names the tab, so the icon adds nothing for a screen reader.
                 icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                label = { Text(stringResource(tab.label), style = MaterialTheme.typography.labelMedium) },
+                label = {
+                    val style = MaterialTheme.typography.labelMedium
+                    Text(stringResource(tab.label), style = if (tab == selected) style.copy(fontWeight = FontWeight.SemiBold) else style)
+                },
                 alwaysShowLabel = true,
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    selectedIconColor = MaterialTheme.colorScheme.onSurface,
+                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
                     indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant

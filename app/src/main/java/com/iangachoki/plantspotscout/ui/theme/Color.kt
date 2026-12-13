@@ -33,8 +33,8 @@ val Error = Color(0xFFB3261E)
 val OnError = Color(0xFFFFFFFF)
 
 // Amber banner for the "Hold still" message while measuring. Material has no warning slot, so it lives here.
-val WarningContainer = Color(0xFFFBE3B0)
-val OnWarningContainer = Color(0xFF0E1A2B)
+val WarningContainer = Color(0xFFFCE9C1)
+val OnWarningContainer = Color(0xFF3B2300)
 
 /**
  * Colours for each light band: a container colour and the text colour that stays readable on it.

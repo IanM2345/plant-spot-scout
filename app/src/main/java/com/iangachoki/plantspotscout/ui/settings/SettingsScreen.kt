@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.iangachoki.plantspotscout.R
 import com.iangachoki.plantspotscout.ui.SpotsViewModel
 import com.iangachoki.plantspotscout.ui.components.LargeTitleTopBar
+import com.iangachoki.plantspotscout.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
 @Composable
@@ -136,6 +137,6 @@ private fun SectionHeader(text: String) {
         text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp)
+        modifier = Modifier.padding(start = Spacing.headerPadding, top = 16.dp, end = 16.dp, bottom = 4.dp)
     )
 }
