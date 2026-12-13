@@ -73,7 +73,8 @@
     <string name="too_much_movement">Too much movement. Hold the phone still and try again</string>
     <string name="use_reading">Save reading</string>
     <string name="light_band_updated">Light band set to %1$s</string>
-    <string name="no_plants">No plants yet.</string>
+    <string name="no_plants">No plants yet</string>
+    <string name="no_plants_body">Add your first plant to see where it should go.</string>
     <string name="plant_needs">%1$s · needs %2$s light</string>
     <string name="plant_in_spot">now on the %1$s</string>
     <string name="where_should_this_go">Where should this go?</string>
@@ -84,7 +85,7 @@
     <string name="reason_dim">A bit dim, growth will slow</string>
     <string name="reason_dark">Too dark for a %1$s</string>
     <string name="reason_bright">Bright, but direct sun may scorch leaves</string>
-    <string name="no_spots_to_rank">Add a spot first.</string>
+    <string name="no_spots_to_rank">Measure a spot first, then come back to rank it.</string>
     <string name="close">Close</string>
     <string name="settings_measuring">Measuring</string>
     <string name="demo_mode">Demo mode</string>

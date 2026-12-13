@@ -1,6 +1,7 @@
 package com.iangachoki.plantspotscout.data
 
 import android.content.Context
+import android.net.Uri
 import com.iangachoki.plantspotscout.data.db.AppDatabase
 import com.iangachoki.plantspotscout.data.db.PlantDao
 import com.iangachoki.plantspotscout.data.db.PlantTypeDao
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /** The band a spot should take once [deletedId] is gone; null means keep the current one. */
 internal fun bandAfterDelete(newestFirst: List<ReadingEntity>, deletedId: Long): LightBand? =
@@ -71,9 +73,11 @@ class PlantRepository private constructor(
     /** Removes every spot and plant and resets the settings. Plant types stay. */
     suspend fun clearAll() {
         write {
+            val photos = spotDao.getAll().first().map { it.photoUri }
             plantDao.deleteAll()
             spotDao.deleteAll()
             settings.reset()
+            photos.forEach(::deletePhoto)
         }
     }
 
@@ -115,7 +119,16 @@ class PlantRepository private constructor(
 
     /** Removes the spot. The database leaves its plants without a spot. */
     suspend fun deleteSpot(id: Long) {
-        write { spotDao.deleteById(id) }
+        write {
+            val photo = spotDao.getById(id).first()?.photoUri
+            spotDao.deleteById(id)
+            deletePhoto(photo)
+        }
+    }
+
+    // File.delete returns false for a missing file, so nothing to ignore.
+    private fun deletePhoto(uri: String?) {
+        uri?.let { Uri.parse(it).path }?.let { File(it).delete() }
     }
 
     suspend fun addPlant(nickname: String, type: PlantType, spotId: Long?): Long =

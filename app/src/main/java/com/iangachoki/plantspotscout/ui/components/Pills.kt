@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.iangachoki.plantspotscout.model.LightBand
@@ -70,6 +71,7 @@ fun EmptyState(
     message: String,
     modifier: Modifier = Modifier,
     title: String? = null,
+    titleStyle: TextStyle = MaterialTheme.typography.titleLarge,
     action: (@Composable () -> Unit)? = null
 ) {
     Column(
@@ -95,7 +97,7 @@ fun EmptyState(
         if (title != null) {
             Text(
                 title,
-                style = MaterialTheme.typography.titleLarge,
+                style = titleStyle,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 16.dp)
             )
